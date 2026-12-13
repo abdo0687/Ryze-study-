@@ -381,18 +381,18 @@ button:disabled {
 
 .strip {
   display: flex;
-  gap: 0.5rem;
+  gap: 0.35rem;
   overflow-x: auto;
   padding: 0.25rem 0.1rem 0.5rem;
   scrollbar-width: thin;
 }
 
 .strip-day {
-  flex: 1 0 4.25rem;
+  flex: 1 0 3.4rem;
   display: grid;
   justify-items: center;
   gap: 0.15rem;
-  padding: 0.6rem 0.4rem 0.5rem;
+  padding: 0.55rem 0.25rem 0.45rem;
   background: var(--sheet);
   color: var(--ink);
   border: 1px solid var(--line);
@@ -444,8 +444,15 @@ button:disabled {
 
 .strip-exams {
   display: flex;
-  gap: 0.2rem;
-  min-height: 0.7rem;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 1.1rem;
+}
+
+.strip-exam-word {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ink);
 }
 
 .exam-dot {
@@ -693,6 +700,11 @@ button:disabled {
   margin: 0;
   display: grid;
   gap: 0.4rem;
+}
+
+.cuts li button {
+  white-space: nowrap;
+  flex: none;
 }
 
 .cuts li {

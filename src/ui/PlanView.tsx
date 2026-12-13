@@ -62,6 +62,7 @@ export function PlanView({ exams, sessions, unscheduled, today, minute = 0, onMa
                   {dayExams.map((e) => (
                     <span key={e.id} className="exam-dot" style={color(e.id)} />
                   ))}
+                  {dayExams.length > 0 && <span className="strip-exam-word">Exam</span>}
                 </span>
               </button>
             )

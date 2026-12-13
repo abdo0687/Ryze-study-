@@ -97,6 +97,8 @@ export function usePlanner() {
     },
     acceptCut: (cut: CutSuggestion) => setState((s) => applyCut(s, cut, now())),
     replanNow: () => update((s) => s),
+    /** Replace the whole planner with one read from a backup file. */
+    restore: (restored: PlannerState) => setState(() => withPlan(restored, now())),
     loadDemo: () => setState(() => withPlan(demoState(new Date()), now())),
     reset: () => setState(emptyState()),
   }

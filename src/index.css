@@ -2184,3 +2184,46 @@ label.button:focus-within {
     transform: none;
   }
 }
+
+/* Backup file */
+.backup {
+  margin-top: 2rem;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--sheet);
+}
+
+.backup h2 {
+  font-size: var(--step-1);
+}
+
+.backup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+label.button:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.restore {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.9rem 1rem;
+  border-left: 0.35rem solid var(--accent);
+  border-radius: 0 0.7rem 0.7rem 0;
+  background: var(--accent-soft);
+}
+
+.restore.is-error {
+  border-left-color: var(--over);
+  background: color-mix(in srgb, var(--over) 10%, var(--sheet));
+  justify-items: start;
+}
+
+.restore-what {
+  font-weight: 700;
+}

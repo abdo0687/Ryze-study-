@@ -417,4 +417,17 @@ export const TR: Record<string, string> = {
   'Breathe out': 'Nefes ver',
   'Round {n} of {total}': 'Tur {n} / {total}',
   Stop: 'Durdur',
+  'This file is not a Crunchless backup.': 'Bu dosya bir Crunchless yedeği değil.',
+  'This backup has no exams or classes in it.': 'Bu yedekte sınav ya da ders yok.',
+  'Your data': 'Verilerin',
+  'Your plan lives only in this browser. Keep a backup file in case you clear it or change phone. Nothing is uploaded.':
+    'Planın yalnızca bu tarayıcıda duruyor. Tarayıcıyı temizlersen ya da telefon değiştirirsen diye bir yedek dosyası sakla. Hiçbir şey yüklenmez.',
+  'Save a backup': 'Yedek kaydet',
+  'Restore from a backup': 'Yedekten geri yükle',
+  'Backup from {when}:': '{when} tarihli yedek:',
+  'This backup holds:': 'Bu yedekte:',
+  '{exams} exams, {classes} classes and {mistakes} saved mistakes.': '{exams} sınav, {classes} ders ve {mistakes} kayıtlı hata.',
+  'This replaces the plan you have now.': 'Bu, şu anki planının yerine geçer.',
+  'Replace my plan': 'Planımı değiştir',
+  'Keep my plan': 'Planımı koru',
 }

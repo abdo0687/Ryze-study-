@@ -13,6 +13,8 @@ import { ExamsView } from './ui/ExamsView'
 import { FocusPanel } from './ui/FocusPanel'
 import { ComparePanel, SharePanel } from './ui/FriendsPanel'
 import { LoadChart } from './ui/LoadChart'
+import { BackupPanel } from './ui/BackupPanel'
+import { backupFileName, makeBackup } from './state/backup'
 import { ReadingMenu } from './ui/Reading'
 import { applyReading, loadReading, READING_KEY, saveReading, type ReadingPrefs } from './reading/reading'
 import { courseColor } from './ui/colors'
@@ -107,14 +109,19 @@ function App() {
     return () => window.clearInterval(tick)
   }, [])
   const checks = capacityCheck({ ...state, from: now })
-  const downloadCalendar = () => {
-    const blob = new Blob([planToIcs(state.exams, state.sessions, now.date, new Date())], { type: 'text/calendar' })
-    const url = URL.createObjectURL(blob)
+  const download = (text: string, type: string, name: string) => {
+    const url = URL.createObjectURL(new Blob([text], { type }))
     const a = document.createElement('a')
     a.href = url
-    a.download = 'crunchless-plan.ics'
+    a.download = name
     a.click()
     window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+  const downloadCalendar = () =>
+    download(planToIcs(state.exams, state.sessions, now.date, new Date()), 'text/calendar', 'crunchless-plan.ics')
+  const saveBackup = () => {
+    const at = new Date()
+    download(makeBackup(state, at), 'application/json', backupFileName(at))
   }
   const night = nightMode(state.exams, state.mistakes, state.settings, now)
   const due = dueReviews(state.mistakes, state.exams, now).filter((d) => d.exam.id !== night?.exam.id)
@@ -297,6 +304,7 @@ function App() {
             onRemoveCommitment={planner.removeCommitment}
           />
         )}
+        {tab === 'week' && <BackupPanel onSave={saveBackup} onRestore={planner.restore} />}
       </main>
 
       <footer className="foot">

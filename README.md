@@ -2,12 +2,37 @@
 
 An exam-aware study planner, built for Ryze Hacks 2026 (Student Wellbeing and Productivity).
 
-Most study planners just list tasks. Crunchless treats your exam week like a production plan:
+**Live at https://crunchless.pages.dev.** Press **Try a demo week** to see it with two made-up midterms and a normal class timetable. No account needed.
 
-1. **Capacity check.** It compares the study hours your exams need with the hours you really have, after classes, commitments, sleep and a daily study cap. Each exam shows green, tight or overloaded, and when it doesn't fit, Crunchless suggests which low-weight topics to trim or cut.
-2. **Generated plan.** A day-by-day schedule with weak topics first, spaced review before each exam, breaks, and a lighter day after an exam.
-3. **Replan in one tap.** Mark a session done or missed and the rest of the plan rebalances without breaking your daily cap.
-4. **AI topic breakdown (optional).** Paste a syllabus and AI splits it into study units with time estimates you can edit. The planner works fully without it.
+In exam weeks, students don't know whether they can cover everything in the hours they really have, and one missed day wrecks the plan. Crunchless answers "does it fit?", builds the plan, checks what you learned after each session, and moves time to what you got wrong.
+
+## What it does
+
+**Plan**
+- **Does it fit?** For each exam, it compares the study hours you need with the hours you really have after classes, plans, sleep and a daily study cap. Each exam reads fits, tight or does not fit, and when it doesn't fit, Crunchless suggests low-weight topics to skip or shorten, naming the course each one belongs to.
+- **A day-by-day plan.** Weak topics first, spaced review before each exam, breaks between sessions, an hour kept free before an exam and a lighter day after one.
+- **Replan in one tap.** Mark a session done or missed and the rest of the plan moves without breaking your daily cap.
+- **My week.** The next seven days as bars from waking to sleep: classes, exams, and how much study each day can still hold.
+
+**Practise**
+- **Quiz after each session.** Mark a session done and the AI writes 3 to 5 multiple-choice questions on that topic. A second AI pass answers them again without the key, and only the questions where both agree are kept. Your score updates how confident you are in the topic, and the plan gives more time to what you got wrong. If the AI is unavailable, you rate yourself from 1 to 5 instead.
+- **Quiz from my notes.** Paste notes or upload slides as a PDF, and the questions come only from them.
+- **Mistake deck.** Every question you get wrong is kept. The day before the exam, a card brings them back, and you can practise them any time from the exam's countdown. A question leaves the deck once you get it right.
+- **Readiness score.** Each exam shows how ready you are as a percentage, from sessions done and quiz results, and names your weakest topic.
+- **Focus timer.** Start a session as a timer; when it ends, the session is marked done.
+
+**Set up faster**
+- **Snap your syllabus or timetable.** Upload a photo or PDF and the AI reads exams, topics and classes from it. You tick what to add before anything is saved.
+- **AI topic breakdown.** Paste a syllabus and the AI splits it into topics with time estimates you can edit.
+
+**Fit into your day**
+- **Add to my calendar.** Download the plan as a calendar file for Google, Apple or Outlook Calendar.
+- **Reminders.** Browser notifications before each session, and a nudge when you've missed a day.
+- **Install on your phone.** Crunchless installs from the browser like an app and works offline, apart from the AI features.
+- **Compare with a friend.** Share a link with your exams and readiness. Your friend opens it and sees both side by side, with no account and nothing uploaded.
+- **Turkish and English**, with a switch in the header. Dates, numbers and the AI's questions follow the language.
+
+The planner works fully without the AI: every AI feature has a manual way to do the same thing.
 
 ## Privacy
 
@@ -17,25 +42,28 @@ The AI features send what you give them to Cloudflare Workers AI to be processed
 
 ## How it works
 
-The scheduler is a pure TypeScript module in `src/scheduler/` with unit tests. It uses an earliest-deadline-first capacity check (the classic single-machine feasibility test from scheduling theory) and a least-slack-first plan generator. The full design is in [docs/superpowers/specs/2026-12-13-crunchless-scheduler-design.md](docs/superpowers/specs/2026-12-13-crunchless-scheduler-design.md).
+The scheduler is a pure TypeScript module in `src/scheduler/` with unit tests. The capacity check is an earliest-deadline-first feasibility test (the classic single-machine test from scheduling theory), and the plan generator places the topic with the least slack first. The full design is in [docs/superpowers/specs/2026-12-13-crunchless-scheduler-design.md](docs/superpowers/specs/2026-12-13-crunchless-scheduler-design.md).
+
+Around it:
+- `src/state/` keeps the planner state in browser storage and replans after every change.
+- `src/quiz/` turns quiz scores into confidence and keeps the mistake deck.
+- `src/insight/` computes the readiness score.
+- `src/export/`, `src/notify/` and `src/share/` build the calendar file, the reminders and the share links.
+- `worker/_worker.js` is the one server piece: a Cloudflare Pages Function that calls Workers AI for the topic breakdown, the quiz with its double check, and reading photos and PDFs. It stores nothing.
 
 ## Run it
 
 ```bash
 npm install
 npm run dev     # local dev server
-npm test        # scheduler, state and screen tests
+npm test        # scheduler, state, quiz, worker and screen tests
 npm run build   # type-check and production build
 ```
 
 ## Stack
 
-React, TypeScript, Vite and Vitest. Hosting on Cloudflare Pages, which redeploys on every push to main. The AI topic breakdown runs on Cloudflare Workers AI through `worker/_worker.js`, using the Pages AI binding, so no API key lives in this repo. If the AI call fails, the app tells you and you add topics by hand.
-
-## Try it
-
-Live at **https://crunchless.pages.dev**. Open it and press **Try a demo week**, or run `npm run dev` locally. The demo is a made-up week with two exams and a normal class timetable: the first exam is tight and the second does not quite fit, so you can see the capacity check, take a suggested cut and mark sessions done or missed.
+React, TypeScript, Vite and Vitest, with 204 tests. Hosted on Cloudflare Pages, which redeploys on every push to main. The AI runs on Cloudflare Workers AI through the Pages AI binding, so no API key lives in this repo.
 
 ## Status
 
-Started 13 December 2026, during the hackathon. The scheduler, the screens, browser storage and the AI topic breakdown work, and the app is deployed. Still to come: polish, the demo video and the Devpost write-up.
+Started 13 December 2026, during the hackathon. Everything above is built, tested and live. Still to come: the demo video and the Devpost write-up.

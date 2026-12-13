@@ -2228,3 +2228,13 @@ label.button:focus-within {
 .restore-what {
   font-weight: 700;
 }
+
+@media (max-width: 40rem) {
+  .reading-panel {
+    position: fixed;
+    top: 4.5rem;
+    left: 0.75rem;
+    right: 0.75rem;
+    width: auto;
+  }
+}

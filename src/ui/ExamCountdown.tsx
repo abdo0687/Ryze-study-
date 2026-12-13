@@ -18,12 +18,19 @@ interface Props {
   sessions?: StudySession[]
 }
 
-/** Topics of an exam whose study sessions are all done. */
-function topicsDone(exam: Exam, sessions: StudySession[]): number {
-  return exam.topics.filter((t) => {
-    const own = sessions.filter((s) => s.examId === exam.id && s.topicId === t.id && s.kind === 'learn')
-    return own.length > 0 && own.every((s) => s.status === 'done')
-  }).length
+type TopicState = 'done' | 'started' | 'none'
+
+/** Each topic of an exam: all its study sessions done, some done, or none yet. Finished topics come first. */
+function topicStates(exam: Exam, sessions: StudySession[]): TopicState[] {
+  const rank: Record<TopicState, number> = { done: 0, started: 1, none: 2 }
+  return exam.topics
+    .map((t): TopicState => {
+      const own = sessions.filter((s) => s.examId === exam.id && s.topicId === t.id && s.kind === 'learn')
+      const doneCount = own.filter((s) => s.status === 'done').length
+      if (own.length > 0 && doneCount === own.length) return 'done'
+      return doneCount > 0 ? 'started' : 'none'
+    })
+    .sort((a, b) => rank[a] - rank[b])
 }
 
 /** Each coming exam: days left, when it is, whether the study fits, and topics done so far. */
@@ -39,7 +46,9 @@ export function ExamCountdown({ exams, checks, today, sessions = [] }: Props) {
         {coming.map((e) => {
           const days = daysBetween(today, e.date)
           const check = checks.find((c) => c.examId === e.id)
-          const done = topicsDone(e, sessions)
+          const states = topicStates(e, sessions)
+          const done = states.filter((x) => x === 'done').length
+          const started = states.filter((x) => x === 'started').length
           const ready = readiness(e, sessions)
           return (
             <li key={e.id} className={`count is-${check?.status ?? 'green'}`} style={{ '--course': courseColor(exams, e.id) } as CSSProperties}>
@@ -59,12 +68,12 @@ export function ExamCountdown({ exams, checks, today, sessions = [] }: Props) {
                 {e.topics.length > 0 && (
                   <span className="count-progress">
                     <span className="segments" aria-hidden="true">
-                      {e.topics.map((t, i) => (
-                        <span key={t.id} className={i < done ? 'is-done' : ''} />
+                      {states.map((st, i) => (
+                        <span key={i} className={st === 'none' ? '' : `is-${st}`} />
                       ))}
                     </span>
                     <span className="count-topics">
-                      {done} of {e.topics.length} topics studied
+                      {done} of {e.topics.length} topics finished{started > 0 && `, ${started} started`}
                     </span>
                   </span>
                 )}

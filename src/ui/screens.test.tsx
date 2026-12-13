@@ -66,6 +66,20 @@ describe('screens with the demo week', () => {
     expect(html).toContain('Weakest:')
   })
 
+  it('exam countdown counts a topic with some study done as started', () => {
+    const exam = state.exams[0]
+    const topic = exam.topics[0]
+    const sessions = [
+      { id: 'a', examId: exam.id, topicId: topic.id, kind: 'learn' as const, date: '2026-12-13', startMin: 600, endMin: 650, status: 'done' as const },
+      { id: 'b', examId: exam.id, topicId: topic.id, kind: 'learn' as const, date: '2026-12-14', startMin: 600, endMin: 650, status: 'planned' as const },
+    ]
+    const html = renderToStaticMarkup(
+      <ExamCountdown exams={[exam]} checks={[]} today={now.date} sessions={sessions} />,
+    )
+    expect(html).toContain(`0 of ${exam.topics.length} topics finished, 1 started`)
+    expect(html).toContain('class="is-started"')
+  })
+
   it('names the exam whose study has no free slot', () => {
     const html = renderToStaticMarkup(
       <PlanView exams={state.exams} sessions={state.sessions} unscheduled={state.unscheduled} today={now.date} minute={now.minute} onMark={noop} />,

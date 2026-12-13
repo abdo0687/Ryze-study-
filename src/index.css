@@ -608,6 +608,10 @@ button:disabled {
   background: var(--course);
 }
 
+.segments span.is-started {
+  background: linear-gradient(90deg, var(--course) 50%, var(--line) 50%);
+}
+
 /* Later this week */
 
 .later {

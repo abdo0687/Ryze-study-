@@ -1,6 +1,6 @@
 export * from './types'
 export { addDays, daysBetween, weekday } from './dates'
-export { examDemand, learnMinutes, type ExamDemand } from './demand'
+export { CONFIDENCE_FACTOR, examDemand, learnMinutes, REVIEW_SHARE, type ExamDemand } from './demand'
 export { awakeIntervals, dayCap, dayCapacity, freeIntervals, packInterval, sessionSlots, type Interval } from './supply'
 export { capacityCheck, type CapacityStatus, type CutSuggestion, type ExamCheck } from './capacity'
 export { generatePlan, replan, REVIEW_DAYS_BEFORE, type PlanResult, type StudyUnit } from './plan'

@@ -1,0 +1,77 @@
+import { useCallback, useEffect, useState } from 'react'
+import type { Commitment, CutSuggestion, Exam, Settings } from '../scheduler'
+import { demoState } from './demo'
+import {
+  applyCut,
+  emptyState,
+  loadState,
+  markSession,
+  momentOf,
+  saveState,
+  STORAGE_KEY,
+  withPlan,
+  type PlannerState,
+} from './planner'
+
+const now = () => momentOf(new Date())
+
+function readStored(): PlannerState {
+  try {
+    return loadState(localStorage.getItem(STORAGE_KEY))
+  } catch {
+    return emptyState() // storage blocked (private mode, settings)
+  }
+}
+
+/** The planner's state, saved in this browser, with every action replanning. */
+export function usePlanner() {
+  const [state, setState] = useState<PlannerState>(readStored)
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, saveState(state))
+    } catch {
+      // Storage full or blocked: the app keeps working for this visit.
+    }
+  }, [state])
+
+  const update = useCallback(
+    (change: (s: PlannerState) => PlannerState) => setState((s) => withPlan(change(s), now())),
+    [],
+  )
+
+  return {
+    state,
+    saveExam: (exam: Exam) =>
+      update((s) => ({
+        ...s,
+        exams: s.exams.some((e) => e.id === exam.id)
+          ? s.exams.map((e) => (e.id === exam.id ? exam : e))
+          : [...s.exams, exam],
+      })),
+    removeExam: (id: string) =>
+      update((s) => ({
+        ...s,
+        exams: s.exams.filter((e) => e.id !== id),
+        sessions: s.sessions.filter((x) => x.examId !== id),
+      })),
+    saveCommitment: (c: Commitment) =>
+      update((s) => ({
+        ...s,
+        commitments: s.commitments.some((x) => x.id === c.id)
+          ? s.commitments.map((x) => (x.id === c.id ? c : x))
+          : [...s.commitments, c],
+      })),
+    removeCommitment: (id: string) =>
+      update((s) => ({ ...s, commitments: s.commitments.filter((c) => c.id !== id) })),
+    saveSettings: (settings: Settings) => update((s) => ({ ...s, settings })),
+    mark: (id: string, status: 'done' | 'missed') =>
+      setState((s) => markSession(s, id, status, now())),
+    acceptCut: (cut: CutSuggestion) => setState((s) => applyCut(s, cut, now())),
+    replanNow: () => update((s) => s),
+    loadDemo: () => setState(() => withPlan(demoState(new Date()), now())),
+    reset: () => setState(emptyState()),
+  }
+}
+
+export type Planner = ReturnType<typeof usePlanner>

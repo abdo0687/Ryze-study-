@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react'
+import { planToIcs } from './export/ics'
 import { capacityCheck } from './scheduler'
 import { momentOf } from './state/planner'
 import { usePlanner } from './state/usePlanner'
@@ -33,6 +34,15 @@ function App() {
     return () => window.clearInterval(tick)
   }, [])
   const checks = capacityCheck({ ...state, from: now })
+  const downloadCalendar = () => {
+    const blob = new Blob([planToIcs(state.exams, state.sessions, now.date, new Date())], { type: 'text/calendar' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'crunchless-plan.ics'
+    a.click()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
   const quiz = (() => {
     const session = state.sessions.find((x) => x.id === quizFor)
     const exam = state.exams.find((e) => e.id === session?.examId)
@@ -109,9 +119,15 @@ function App() {
               <aside className="plan-side">
                 <ExamCountdown exams={state.exams} checks={checks} today={now.date} sessions={state.sessions} />
                 <LoadChart exams={state.exams} checks={checks} today={now.date} onAcceptCut={planner.acceptCut} />
-                <button type="button" className="quiet small" onClick={planner.replanNow}>
-                  Replan from now
-                </button>
+                <div className="side-actions">
+                  <button type="button" className="quiet small" onClick={downloadCalendar}>
+                    Add plan to my calendar
+                  </button>
+                  <button type="button" className="quiet small" onClick={planner.replanNow}>
+                    Replan from now
+                  </button>
+                  <p className="fine">The calendar file opens in Google, Apple or Outlook calendar. Download it again after the plan changes.</p>
+                </div>
               </aside>
             </div>
           ))}

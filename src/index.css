@@ -1400,3 +1400,13 @@ button:disabled {
   font-weight: 700;
   white-space: nowrap;
 }
+
+.side-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.side-actions .fine {
+  flex-basis: 100%;
+}

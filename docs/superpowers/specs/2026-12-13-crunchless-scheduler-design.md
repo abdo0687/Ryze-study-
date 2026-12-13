@@ -69,7 +69,11 @@ Sort exams by start. For the k-th exam, compare the demand of exams 1..k with th
 
 ### 4. Suggested cuts
 
-When an exam is overloaded, rank the topics of exams 1..k by priority = weight x (6 - confidence), lowest first (minor topics you already know well). Take topics in that order: trim one by just the remaining shortfall (rounded up to 5 minutes) when that covers it, otherwise suggest cutting it fully, until the shortfall is covered. The student accepts or ignores each suggestion; nothing is cut silently.
+When an exam is overloaded, rank the topics of exams 1..k by priority = weight x (6 - confidence), lowest first (minor topics you already know well). Take topics in that order: trim one by just the remaining shortfall (rounded up to 5 minutes) when that covers it, otherwise suggest cutting it fully, until the shortfall is covered. Savings count learn minutes only; the review share shrinks too, so accepting the cuts leaves a little spare room. The student accepts or ignores each suggestion; nothing is cut silently.
+
+### Build status (13 Dec)
+
+Steps 1 to 4 are built and tested (`demand.ts`, `supply.ts`, `capacity.ts`). Steps 5 and 6 are next.
 
 ### 5. Plan generation (Tuesday)
 

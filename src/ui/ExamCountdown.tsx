@@ -17,6 +17,9 @@ interface Props {
   checks: ExamCheck[]
   today: ISODate
   sessions?: StudySession[]
+  /** Missed quiz questions kept for each exam, by exam id. */
+  mistakes?: Record<string, number>
+  onPractise?: (examId: string) => void
 }
 
 type TopicState = 'done' | 'started' | 'none'
@@ -35,7 +38,7 @@ function topicStates(exam: Exam, sessions: StudySession[]): TopicState[] {
 }
 
 /** Each coming exam: days left, when it is, whether the study fits, and topics done so far. */
-export function ExamCountdown({ exams, checks, today, sessions = [] }: Props) {
+export function ExamCountdown({ exams, checks, today, sessions = [], mistakes = {}, onPractise }: Props) {
   const coming = exams
     .filter((e) => e.date >= today)
     .sort((a, b) => a.date.localeCompare(b.date) || a.startMin - b.startMin)
@@ -78,6 +81,11 @@ export function ExamCountdown({ exams, checks, today, sessions = [] }: Props) {
                       {started > 0 && t(', {n} started', { n: started })}
                     </span>
                   </span>
+                )}
+                {onPractise && (mistakes[e.id] ?? 0) > 0 && (
+                  <button type="button" className="quiet count-practise" onClick={() => onPractise(e.id)}>
+                    {mistakes[e.id] === 1 ? t('Practise 1 mistake') : t('Practise {n} mistakes', { n: mistakes[e.id] })}
+                  </button>
                 )}
               </span>
               {check && <span className="pill">{t(STATUS_TEXT[check.status])}</span>}

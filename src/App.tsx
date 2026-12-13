@@ -17,6 +17,8 @@ import { courseColor } from './ui/colors'
 import { newId } from './ui/format'
 import { PlanView } from './ui/PlanView'
 import { QuizPanel } from './ui/QuizPanel'
+import { MistakeDue, MistakeReview } from './ui/MistakeReview'
+import { dueReviews } from './quiz/mistakes'
 import { ReminderToggle } from './ui/ReminderToggle'
 import { SnapImport } from './ui/SnapImport'
 import { WeekView } from './ui/WeekView'
@@ -50,6 +52,7 @@ function App() {
   }
   const [now, setNow] = useState(() => momentOf(new Date()))
   const [quizFor, setQuizFor] = useState<string | null>(null)
+  const [reviewFor, setReviewFor] = useState<string | null>(null)
   const install = useInstallPrompt()
   const reminders = useReminders(state.sessions, state.exams, now)
   // When a session's timer ends, finish it the usual way: the quick check for a topic, a plain done for a review.
@@ -92,6 +95,14 @@ function App() {
     a.click()
     window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
+  const due = dueReviews(state.mistakes, state.exams, now)
+  const mistakeCounts: Record<string, number> = {}
+  for (const m of state.mistakes) mistakeCounts[m.examId] = (mistakeCounts[m.examId] ?? 0) + 1
+  const reviewing = (() => {
+    const exam = state.exams.find((e) => e.id === reviewFor)
+    const mistakes = state.mistakes.filter((m) => m.examId === reviewFor)
+    return exam && mistakes.length > 0 ? { exam, mistakes } : null
+  })()
   const quiz = (() => {
     const session = state.sessions.find((x) => x.id === quizFor)
     const exam = state.exams.find((e) => e.id === session?.examId)
@@ -178,6 +189,17 @@ function App() {
               <p className="fine">{t('No account. Everything stays in this browser.')}</p>
             </section>
           ) : (
+            <>
+              {due.map((d) => (
+                <MistakeDue
+                  key={d.exam.id}
+                  exam={d.exam}
+                  count={d.mistakes.length}
+                  today={now.date}
+                  style={{ '--course': courseColor(state.exams, d.exam.id) } as CSSProperties}
+                  onReview={() => setReviewFor(d.exam.id)}
+                />
+              ))}
             <div className="plan-layout">
               <PlanView
                 exams={state.exams}
@@ -194,7 +216,14 @@ function App() {
                 focusingId={focus.timer?.sessionId ?? null}
               />
               <aside className="plan-side">
-                <ExamCountdown exams={state.exams} checks={checks} today={now.date} sessions={state.sessions} />
+                <ExamCountdown
+                  exams={state.exams}
+                  checks={checks}
+                  today={now.date}
+                  sessions={state.sessions}
+                  mistakes={mistakeCounts}
+                  onPractise={setReviewFor}
+                />
                 <LoadChart exams={state.exams} checks={checks} today={now.date} onAcceptCut={planner.acceptCut} />
                 <div className="side-actions">
                   <button type="button" className="quiet small" onClick={downloadCalendar}>
@@ -216,6 +245,7 @@ function App() {
                 </div>
               </aside>
             </div>
+            </>
           ))}
         {tab === 'exams' && (
           <ExamsView exams={state.exams} today={now.date} onSave={planner.saveExam} onRemove={planner.removeExam}>
@@ -275,6 +305,16 @@ function App() {
             setSharing(true)
           }}
           onClose={closeFriend}
+        />
+      )}
+      {reviewing && (
+        <MistakeReview
+          key={reviewing.exam.id}
+          course={reviewing.exam.course}
+          mistakes={reviewing.mistakes}
+          style={{ '--course': courseColor(state.exams, reviewing.exam.id) } as CSSProperties}
+          onDone={planner.reviewedMistakes}
+          onClose={() => setReviewFor(null)}
         />
       )}
       {quiz && (

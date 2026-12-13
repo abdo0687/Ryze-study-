@@ -1842,3 +1842,37 @@ label.button:focus-within {
     margin: 0;
   }
 }
+
+/* Mistake deck: missed quiz questions come back before the exam. */
+.mistake-due {
+  margin: 0 0 1.25rem;
+  padding: 1rem 1.15rem;
+  background: color-mix(in srgb, var(--course) 10%, var(--sheet));
+  border: 1px solid color-mix(in srgb, var(--course) 35%, var(--line));
+  border-left: 0.4rem solid var(--course);
+  border-radius: var(--radius);
+}
+
+.mistake-due h2 {
+  margin: 0.15rem 0 0.35rem;
+  font-size: var(--step-1);
+}
+
+.mistake-due-kicker,
+.mistake-course {
+  margin: 0;
+  color: color-mix(in srgb, var(--course) 70%, var(--ink));
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+
+.mistake-due .form-actions {
+  margin-top: 0.75rem;
+}
+
+.count-practise {
+  justify-self: start;
+  margin-top: 0.4rem;
+  padding: 0.3rem 0.7rem;
+  font-size: var(--step--1);
+}

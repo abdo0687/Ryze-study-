@@ -330,4 +330,22 @@ export const TR: Record<string, string> = {
     'Yapay zekâ bu metinde konu bulamadı. Bölüm ya da ders listesini yapıştırmayı dene.',
   'The AI could not split this syllabus just now. You can add the topics by hand.':
     'Yapay zekâ bu ders içeriğini şu an ayıramadı. Konuları elle ekleyebilirsin.',
+
+  // Mistake deck
+  'today at {time}': 'bugün saat {time}',
+  'tomorrow at {time}': 'yarın saat {time}',
+  '{course} is {when}': '{course} sınavı {when}',
+  '1 question you missed comes back': 'Kaçırdığın 1 soru geri geldi',
+  '{n} questions you missed come back': 'Kaçırdığın {n} soru geri geldi',
+  'Answer each one again. The ones you get right leave your deck.':
+    'Her birini yeniden cevapla. Doğru bildiklerin destenden çıkar.',
+  'Review my mistakes': 'Hatalarımı gözden geçir',
+  'Mistake review': 'Hata tekrarı',
+  'You fixed {n} of {total}.': '{total} sorudan {n} tanesini düzelttin.',
+  'Your deck for this exam is empty.': 'Bu sınav için desten boş.',
+  '1 stays in your deck for another try.': '1 soru bir deneme daha için destende kalıyor.',
+  '{n} stay in your deck for another try.': '{n} soru bir deneme daha için destende kalıyor.',
+  'Stop for now': 'Şimdilik dur',
+  'Practise 1 mistake': '1 hatayı çalış',
+  'Practise {n} mistakes': '{n} hatayı çalış',
 }

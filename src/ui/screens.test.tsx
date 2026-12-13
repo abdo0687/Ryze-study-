@@ -14,6 +14,7 @@ import { NotesForm } from './QuizPanel'
 import { ReminderToggle } from './ReminderToggle'
 import { SnapReview } from './SnapImport'
 import { WeekView } from './WeekView'
+import { MistakeDue, MistakeResult, MistakeReview } from './MistakeReview'
 
 const now = { date: '2026-12-13', minute: 17 * 60 }
 const state = withPlan(demoState(new Date('2026-12-13T17:00')), now)
@@ -265,5 +266,46 @@ describe('screens in Turkish', () => {
     } finally {
       setLang('en')
     }
+  })
+})
+
+describe('mistake deck', () => {
+  const exam = state.exams[0]
+  const mistake = {
+    id: 'm1',
+    examId: exam.id,
+    topicId: exam.topics[0].id,
+    topic: exam.topics[0].name,
+    missedOn: '2026-12-13',
+    question: 'What is a mole?',
+    options: ['A unit of amount', 'A unit of mass', 'A unit of heat'],
+    answer: 0,
+    explain: 'It counts particles.',
+  }
+
+  it('the due card names the exam and how many missed questions come back', () => {
+    const html = renderToStaticMarkup(<MistakeDue exam={exam} count={3} today="2026-12-13" onReview={noop} />)
+    expect(html).toContain(exam.course)
+    expect(html).toContain('3 questions you missed')
+    expect(html).toContain('Review my mistakes')
+  })
+
+  it('the review asks a missed question and names its topic', () => {
+    const html = renderToStaticMarkup(<MistakeReview course={exam.course} mistakes={[mistake]} onDone={noop} onClose={noop} />)
+    expect(html).toContain('What is a mole?')
+    expect(html).toContain(exam.topics[0].name)
+  })
+
+  it('the result says how many were fixed and how many stay', () => {
+    const html = renderToStaticMarkup(<MistakeResult fixed={2} total={3} onClose={noop} />)
+    expect(html).toContain('You fixed 2 of 3.')
+    expect(html).toContain('1 stays in your deck')
+  })
+
+  it('the exam countdown offers to practise an exam with mistakes', () => {
+    const html = renderToStaticMarkup(
+      <ExamCountdown exams={state.exams} checks={[]} today="2026-12-13" mistakes={{ [exam.id]: 2 }} onPractise={noop} />,
+    )
+    expect(html).toContain('Practise 2 mistakes')
   })
 })

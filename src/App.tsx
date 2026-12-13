@@ -112,20 +112,32 @@ function App() {
 
       <footer className="foot">
         <p>Your plan stays in this browser. No account, no database. Only a syllabus you choose to split is sent to AI, and it isn't saved.</p>
-        <span className="row-actions">
-          <button type="button" className="quiet small" onClick={planner.loadDemo}>
-            Load demo week
-          </button>
-          <button
-            type="button"
-            className="quiet small danger"
-            onClick={() => {
-              if (window.confirm('Delete all exams, classes and the plan from this browser?')) planner.reset()
-            }}
-          >
-            Clear everything
-          </button>
-        </span>
+        {state.exams.length > 0 && (
+          <span className="row-actions">
+            <button
+              type="button"
+              className="quiet small"
+              onClick={() => {
+                planner.loadDemo()
+                setTab('plan')
+              }}
+            >
+              Load demo week
+            </button>
+            <button
+              type="button"
+              className="quiet small danger"
+              onClick={() => {
+                if (window.confirm('Delete all exams, classes and the plan from this browser?')) {
+                  planner.reset()
+                  setTab('plan')
+                }
+              }}
+            >
+              Clear everything
+            </button>
+          </span>
+        )}
       </footer>
     </div>
   )

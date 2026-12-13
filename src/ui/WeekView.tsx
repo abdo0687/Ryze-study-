@@ -1,18 +1,20 @@
 import { useState } from 'react'
 import { t } from '../i18n/i18n'
-import type { Commitment, ISODate, Settings } from '../scheduler'
+import type { Commitment, Exam, ISODate, Settings } from '../scheduler'
 import { clock, dayLabel, newId, parseClock, WEEKDAYS } from './format'
+import { WeekGlance } from './WeekGlance'
 
 interface Props {
   settings: Settings
   commitments: Commitment[]
+  exams: Exam[]
   today: ISODate
   onSettings: (s: Settings) => void
   onSaveCommitment: (c: Commitment) => void
   onRemoveCommitment: (id: string) => void
 }
 
-export function WeekView({ settings, commitments, today, onSettings, onSaveCommitment, onRemoveCommitment }: Props) {
+export function WeekView({ settings, commitments, exams, today, onSettings, onSaveCommitment, onRemoveCommitment }: Props) {
   const [kind, setKind] = useState<'weekly' | 'once'>('weekly')
   const [title, setTitle] = useState('')
   const [weekday, setWeekday] = useState(1)
@@ -41,6 +43,10 @@ export function WeekView({ settings, commitments, today, onSettings, onSaveCommi
   return (
     <section className="week" aria-labelledby="week-title">
       <h2 id="week-title">{t('Your week')}</h2>
+
+      <WeekGlance today={today} settings={settings} commitments={commitments} exams={exams} />
+
+      <div className="week-forms">
 
       <fieldset className="limits">
         <legend>{t('Limits')}</legend>
@@ -142,6 +148,7 @@ export function WeekView({ settings, commitments, today, onSettings, onSaveCommi
           <button type="submit">{t('Add')}</button>
         </form>
       </fieldset>
+      </div>
     </section>
   )
 }

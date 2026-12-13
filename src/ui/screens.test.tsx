@@ -128,9 +128,21 @@ describe('screens with the demo week', () => {
     expect(renderToStaticMarkup(<ExamsView exams={state.exams} today={now.date} onSave={noop} onRemove={noop} />)).toContain('Systems Analysis')
     expect(
       renderToStaticMarkup(
-        <WeekView settings={state.settings} commitments={state.commitments} today={now.date} onSettings={noop} onSaveCommitment={noop} onRemoveCommitment={noop} />,
+        <WeekView settings={state.settings} commitments={state.commitments} exams={state.exams} today={now.date} onSettings={noop} onSaveCommitment={noop} onRemoveCommitment={noop} />,
       ),
     ).toContain('Classes')
+  })
+})
+
+describe('week at a glance', () => {
+  it('draws seven days with classes, the exam days and how much study fits', () => {
+    const html = renderToStaticMarkup(
+      <WeekView settings={state.settings} commitments={state.commitments} exams={state.exams} today={now.date} onSettings={noop} onSaveCommitment={noop} onRemoveCommitment={noop} />,
+    )
+    expect(html.match(/<li class="glance-day/g)).toHaveLength(7)
+    expect(html).toContain('glance-busy')
+    expect(html.match(/class="glance-exam"/g)).toHaveLength(2)
+    expect(html).toContain('Next seven days')
   })
 })
 

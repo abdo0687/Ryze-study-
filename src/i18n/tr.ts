@@ -192,6 +192,12 @@ export const TR: Record<string, string> = {
   Friday: 'Cuma',
   Saturday: 'Cumartesi',
 
+  'Next seven days': 'Önümüzdeki yedi gün',
+  'Grey is your classes and plans. On the right is how much study each day can hold.':
+    'Gri alanlar derslerin ve planların. Sağda her günün ne kadar çalışma alabileceği yazıyor.',
+  '{title}, {from} to {to}': '{title}, {from} ile {to} arası',
+  'room for {time} of study': '{time} çalışmaya yer var',
+
   // Focus timer
   'Focus timer': 'Odak sayacı',
   Paused: 'Duraklatıldı',

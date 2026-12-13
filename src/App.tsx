@@ -226,6 +226,7 @@ function App() {
           <WeekView
             settings={state.settings}
             commitments={state.commitments}
+            exams={state.exams}
             today={now.date}
             onSettings={planner.saveSettings}
             onSaveCommitment={planner.saveCommitment}

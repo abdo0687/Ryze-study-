@@ -382,4 +382,11 @@ export const TR: Record<string, string> = {
   'It is fast': 'Hızlıdır',
   'A negative ΔH means the reaction is exothermic: it gives heat to its surroundings.':
     'Negatif ΔH tepkimenin ekzotermik olduğunu, yani çevresine ısı verdiğini gösterir.',
+  'How long did this session take?': 'Bu çalışma ne kadar sürdü?',
+  'Less than planned': 'Plandan kısa',
+  'About right': 'Aşağı yukarı planlandığı kadar',
+  'Longer than planned': 'Plandan uzun',
+  'Your plan keeps its estimates.': 'Planın tahminlerini koruyor.',
+  'Your sessions take about {n} times the estimates, so your plan allows for that.': 'Çalışmaların tahminlerin yaklaşık {n} katı sürüyor, planın buna göre ayarlandı.',
+  'You finish faster than the estimates, about {n} times, so your plan is shorter.': 'Tahminlerden hızlı bitiriyorsun, yaklaşık {n} katı, bu yüzden planın daha kısa.',
 }

@@ -14,9 +14,12 @@ export const REVIEW_SHARE = 0.2
 
 const roundUpTo5 = (min: number) => Math.ceil(min / 5) * 5
 
-/** Minutes a topic needs, scaled by how confident the student feels. */
-export function learnMinutes(topic: Topic): number {
-  return roundUpTo5(topic.baseMinutes * CONFIDENCE_FACTOR[topic.confidence])
+/**
+ * Minutes a topic needs, scaled by how confident the student feels and by
+ * their own pace (1.3 = they usually take 30% longer than estimated).
+ */
+export function learnMinutes(topic: Topic, pace = 1): number {
+  return roundUpTo5(topic.baseMinutes * CONFIDENCE_FACTOR[topic.confidence] * pace)
 }
 
 export interface ExamDemand {
@@ -27,8 +30,8 @@ export interface ExamDemand {
 }
 
 /** Total study minutes an exam needs: learning plus spaced review. */
-export function examDemand(exam: Exam): ExamDemand {
-  const learnMin = exam.topics.reduce((sum, t) => sum + learnMinutes(t), 0)
+export function examDemand(exam: Exam, pace = 1): ExamDemand {
+  const learnMin = exam.topics.reduce((sum, t) => sum + learnMinutes(t, pace), 0)
   const reviewMin = roundUpTo5(learnMin * REVIEW_SHARE)
   return { examId: exam.id, learnMin, reviewMin, totalMin: learnMin + reviewMin }
 }

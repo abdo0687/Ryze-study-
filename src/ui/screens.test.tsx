@@ -31,6 +31,15 @@ describe('screens with the demo week', () => {
     expect(html).toMatch(/Skip it|Shorten it/)
   })
 
+  it('load chart tells the student the plan allows for their pace', () => {
+    const plain = renderToStaticMarkup(<LoadChart exams={state.exams} checks={[]} onAcceptCut={noop} />)
+    expect(plain).not.toContain('the estimates')
+    const slow = renderToStaticMarkup(<LoadChart exams={state.exams} checks={[]} paceFactor={1.3} onAcceptCut={noop} />)
+    expect(slow).toContain('Your sessions take about 1.3 times the estimates, so your plan allows for that.')
+    const fast = renderToStaticMarkup(<LoadChart exams={state.exams} checks={[]} paceFactor={0.8} onAcceptCut={noop} />)
+    expect(fast).toContain('You finish faster than the estimates, about 0.8 times, so your plan is shorter.')
+  })
+
   it('names the course of a suggested cut that belongs to another exam', () => {
     const html = renderToStaticMarkup(
       <LoadChart exams={state.exams} checks={capacityCheck({ ...state, from: now })} onAcceptCut={noop} />,
@@ -185,6 +194,28 @@ describe('quiz screens', () => {
     )
     expect(html).not.toContain('right')
     expect(html).toContain('Your plan stays the same')
+  })
+
+  it('result asks how long the session really took', () => {
+    const html = renderToStaticMarkup(
+      <QuizResult topic="Gas laws" correct={2} total={3} before={3} after={3} changes={[]} pace={null} paceFactor={1} onPace={noop} onClose={noop} />,
+    )
+    expect(html).toContain('How long did this session take?')
+    expect(html).toContain('Less than planned')
+    expect(html).toContain('About right')
+    expect(html).toContain('Longer than planned')
+  })
+
+  it('result says how the pace answer changed the plan', () => {
+    const slower = renderToStaticMarkup(
+      <QuizResult topic="Gas laws" correct={2} total={3} before={3} after={3} changes={[]} pace="longer" paceFactor={1.35} onPace={noop} onClose={noop} />,
+    )
+    expect(slower).not.toContain('How long did this session take?')
+    expect(slower).toContain('Your sessions take about 1.35 times the estimates, so your plan allows for that.')
+    const same = renderToStaticMarkup(
+      <QuizResult topic="Gas laws" correct={2} total={3} before={3} after={3} changes={[]} pace="right" paceFactor={1} onPace={noop} onClose={noop} />,
+    )
+    expect(same).toContain('Your plan keeps its estimates.')
   })
 
   it('self-rating offers five levels and a plain done', () => {

@@ -15,6 +15,7 @@ import {
   type StudyUnit,
 } from '../scheduler'
 import { keepLiveMistakes, type Mistake } from '../quiz/mistakes'
+import { PACE_RATIO, paceFactorFrom, type PaceAnswer } from '../insight/pace'
 
 /** Everything the app keeps in the browser. */
 export interface PlannerState {
@@ -27,6 +28,8 @@ export interface PlannerState {
   unscheduled: StudyUnit[]
   /** Quiz questions answered wrong, to practise before each exam. */
   mistakes: Mistake[]
+  /** Time actually needed per planned minute, one entry per answered session. */
+  paceLog: number[]
 }
 
 export type Moment = PlannerInput['from']
@@ -40,6 +43,7 @@ export const emptyState = (): PlannerState => ({
   sessions: [],
   unscheduled: [],
   mistakes: [],
+  paceLog: [],
 })
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
@@ -64,6 +68,7 @@ export function loadState(raw: string | null): PlannerState {
     sessions: listOr<StudySession>(data.sessions),
     unscheduled: listOr<StudyUnit>(data.unscheduled),
     mistakes: listOr<Mistake>(data.mistakes),
+    paceLog: listOr<unknown>(data.paceLog).filter((n): n is number => typeof n === 'number' && Number.isFinite(n)),
   }
 }
 
@@ -111,8 +116,9 @@ export function applyCut(state: PlannerState, cut: CutSuggestion, now: Moment): 
       ...exam,
       topics: exam.topics.map((t) => {
         if (t.id !== cut.topicId) return t
-        const left = Math.max(0, learnMinutes(t) - cut.minutesSaved)
-        const base = Math.round(left / CONFIDENCE_FACTOR[t.confidence] / 5) * 5
+        const pace = state.settings.paceFactor ?? 1
+        const left = Math.max(0, learnMinutes(t, pace) - cut.minutesSaved)
+        const base = Math.round(left / CONFIDENCE_FACTOR[t.confidence] / pace / 5) * 5
         return { ...t, baseMinutes: base }
       }),
     }
@@ -142,6 +148,17 @@ export function finishSession(
         )
   const sessions = state.sessions.map((s) => (s.id === id ? { ...s, status: 'done' as const } : s))
   return withPlan({ ...state, exams, sessions }, now)
+}
+
+/**
+ * Record how long a finished session really took against its plan. The
+ * student's pace stretches or shrinks every remaining estimate, so the plan
+ * and the "Does it fit?" check stay honest.
+ */
+export function recordPace(state: PlannerState, answer: PaceAnswer, now: Moment): PlannerState {
+  const paceLog = [...(state.paceLog ?? []), PACE_RATIO[answer]].slice(-20)
+  const settings = { ...state.settings, paceFactor: paceFactorFrom(paceLog) }
+  return withPlan({ ...state, paceLog, settings }, now)
 }
 
 /** How the planned time for one topic (or an exam's review) changed. */

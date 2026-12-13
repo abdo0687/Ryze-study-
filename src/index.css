@@ -1876,3 +1876,39 @@ label.button:focus-within {
   padding: 0.3rem 0.7rem;
   font-size: var(--step--1);
 }
+
+/* Learns your pace */
+.fit-pace {
+  margin-top: 0.35rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: calc(var(--radius) * 0.6);
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-size: var(--step--1);
+}
+
+.pace-ask {
+  margin-top: 1.25rem;
+  padding: 0;
+  border: 0;
+}
+
+.pace-ask legend {
+  padding: 0;
+  margin-bottom: 0.5rem;
+  font-weight: 700;
+}
+
+.pace-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.pace-done {
+  margin-top: 1.25rem;
+  padding: 0.6rem 0.8rem;
+  border-left: 4px solid var(--course);
+  background: var(--accent-soft);
+  border-radius: 0 calc(var(--radius) * 0.6) calc(var(--radius) * 0.6) 0;
+}

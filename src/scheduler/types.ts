@@ -80,6 +80,8 @@ export interface Settings {
   afterExamFactor: number
   /** Free time kept clear right before an exam starts (travel, nerves). */
   preExamBufferMin: number
+  /** The student's own pace against the estimates (1.3 = 30% slower). */
+  paceFactor: number
 }
 
 export type SessionKind = 'learn' | 'review'
@@ -114,4 +116,5 @@ export const DEFAULT_SETTINGS: Settings = {
   minSessionMin: 25,
   afterExamFactor: 0.5,
   preExamBufferMin: 60,
+  paceFactor: 1,
 }

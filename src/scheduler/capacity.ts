@@ -63,10 +63,10 @@ function capacityBefore(exam: Exam, ctx: DayContext, from: PlannerInput['from'])
  * Suggest the cheapest topics to drop or shorten until `shortfall` minutes
  * are freed: minor topics the student already knows go first.
  */
-function suggestCuts(exams: Exam[], shortfall: number): CutSuggestion[] {
+function suggestCuts(exams: Exam[], shortfall: number, pace = 1): CutSuggestion[] {
   const candidates = exams
     .flatMap((e) => e.topics)
-    .map((t) => ({ topic: t, minutes: learnMinutes(t), priority: t.weight * (6 - t.confidence) }))
+    .map((t) => ({ topic: t, minutes: learnMinutes(t, pace), priority: t.weight * (6 - t.confidence) }))
     .sort(
       (a, b) =>
         a.priority - b.priority ||
@@ -105,7 +105,7 @@ export function capacityCheck(input: PlannerInput): ExamCheck[] {
 
   let demand = 0
   return upcoming.map((exam, k) => {
-    demand += examDemand(exam).totalMin
+    demand += examDemand(exam, input.settings.paceFactor ?? 1).totalMin
     const capacity = capacityBefore(exam, ctx, input.from)
     const load = capacity > 0 ? demand / capacity : demand > 0 ? Infinity : 0
     const shortfall = Math.max(0, demand - capacity)
@@ -118,7 +118,7 @@ export function capacityCheck(input: PlannerInput): ExamCheck[] {
       load,
       status,
       shortfallMin: shortfall,
-      cuts: shortfall > 0 ? suggestCuts(upcoming.slice(0, k + 1), shortfall) : [],
+      cuts: shortfall > 0 ? suggestCuts(upcoming.slice(0, k + 1), shortfall, input.settings.paceFactor ?? 1) : [],
     }
   })
 }

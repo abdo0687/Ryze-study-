@@ -224,7 +224,7 @@ function App() {
                   mistakes={mistakeCounts}
                   onPractise={setReviewFor}
                 />
-                <LoadChart exams={state.exams} checks={checks} today={now.date} onAcceptCut={planner.acceptCut} />
+                <LoadChart exams={state.exams} checks={checks} today={now.date} paceFactor={state.settings.paceFactor} onAcceptCut={planner.acceptCut} />
                 <div className="side-actions">
                   <button type="button" className="quiet small" onClick={downloadCalendar}>
                     {t('Add plan to my calendar')}
@@ -329,6 +329,7 @@ function App() {
           onMistakes={(wrong) =>
             planner.addMistakes({ examId: quiz.exam.id, topicId: quiz.topic.id, topic: quiz.topic.name }, wrong)
           }
+          onPace={planner.recordPace}
           onClose={() => setQuizFor(null)}
         />
       )}

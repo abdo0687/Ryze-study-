@@ -115,12 +115,12 @@ function examWork(exam: Exam, input: PlannerInput, done: StudySession[], slots: 
     examId: exam.id,
     topicId: topic.id,
     kind: 'learn' as const,
-    minutes: Math.max(0, learnMinutes(topic) - doneFor((s) => s.kind === 'learn' && s.topicId === topic.id)),
+    minutes: Math.max(0, learnMinutes(topic, input.settings.paceFactor ?? 1) - doneFor((s) => s.kind === 'learn' && s.topicId === topic.id)),
     topic,
   }))
 
   // Review is split over the spaced days; done review counts against the first block.
-  const reviewMin = examDemand(exam).reviewMin
+  const reviewMin = examDemand(exam, input.settings.paceFactor ?? 1).reviewMin
   const first = roundUpTo5(reviewMin / REVIEW_DAYS_BEFORE.length)
   const blocks = [first, reviewMin - first]
   let reviewDone = doneFor((s) => s.kind === 'review')

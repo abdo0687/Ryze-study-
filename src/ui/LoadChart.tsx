@@ -4,6 +4,7 @@ import { daysBetween } from '../scheduler/dates'
 import { courseColor } from './colors'
 import { t, tParts } from '../i18n/i18n'
 import { clock, dayLabel, duration, hours } from './format'
+import { paceLine } from './pace'
 
 const STATUS_TEXT: Record<ExamCheck['status'], string> = {
   green: 'Fits',
@@ -15,6 +16,8 @@ interface Props {
   exams: Exam[]
   checks: ExamCheck[]
   today?: ISODate
+  /** The student's own pace against the estimates. */
+  paceFactor?: number
   onAcceptCut: (cut: CutSuggestion) => void
 }
 
@@ -28,7 +31,8 @@ const inDays = (today: ISODate | undefined, date: ISODate) => {
  * Does it fit? One row per exam: the study it (and every earlier exam) needs
  * against the hours there are before it. The tick marks the hours available.
  */
-export function LoadChart({ exams, checks, today, onAcceptCut }: Props) {
+export function LoadChart({ exams, checks, today, paceFactor = 1, onAcceptCut }: Props) {
+  const pace = paceLine(paceFactor)
   const examOf = (id: string) => exams.find((e) => e.id === id)
   const topicName = (cut: CutSuggestion) => examOf(cut.examId)?.topics.find((tp) => tp.id === cut.topicId)?.name ?? t('Topic')
   const over = checks.filter((c) => c.status === 'overloaded')
@@ -45,6 +49,7 @@ export function LoadChart({ exams, checks, today, onAcceptCut }: Props) {
     <section className="fit" aria-labelledby="fit-title">
       <h2 id="fit-title">{t('Does it fit?')}</h2>
       <p className="fit-summary">{summary}</p>
+      {pace && <p className="fit-pace">{pace}</p>}
       <ol className="fit-rows">
         {checks.map((c) => {
           const exam = examOf(c.examId)!

@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Commitment, Confidence, CutSuggestion, Exam, Settings } from '../scheduler'
 import { addMistakes, afterReview } from '../quiz/mistakes'
+import type { PaceAnswer } from '../insight/pace'
 import type { QuizQuestion } from '../quiz/quiz'
 import { demoState } from './demo'
 import {
   applyCut,
   emptyState,
   finishSession,
+  recordPace,
   loadState,
   markSession,
   momentOf,
@@ -87,6 +89,12 @@ export function usePlanner() {
     /** After a mistake review: what was answered right leaves the deck. */
     reviewedMistakes: (results: { id: string; right: boolean }[]) =>
       setState((s) => ({ ...s, mistakes: afterReview(s.mistakes, results) })),
+    /** How long a finished session really took; returns the new pace factor. */
+    recordPace: (answer: PaceAnswer): number => {
+      const after = recordPace(state, answer, now())
+      setState(after)
+      return after.settings.paceFactor
+    },
     acceptCut: (cut: CutSuggestion) => setState((s) => applyCut(s, cut, now())),
     replanNow: () => update((s) => s),
     loadDemo: () => setState(() => withPlan(demoState(new Date()), now())),

@@ -8,6 +8,7 @@ import {
   markSession,
   momentOf,
   planChanges,
+  recordPace,
   saveState,
   withPlan,
   type PlannerState,
@@ -159,5 +160,46 @@ describe('mistake deck in the saved state', () => {
   it('drops the mistakes of an exam that was deleted or has ended', () => {
     expect(withPlan({ ...emptyState(), exams: [], mistakes: [wrong] }, now).mistakes).toEqual([])
     expect(withPlan({ ...emptyState(), exams: [exam], mistakes: [wrong] }, { date: '2026-12-16', minute: h(17) }).mistakes).toEqual([])
+  })
+})
+
+describe('recordPace', () => {
+  const planned = () => withPlan({ ...emptyState(), exams: [exam] }, now)
+  const planMinutes = (s: PlannerState) =>
+    s.sessions.filter((x) => x.status === 'planned').reduce((m, x) => m + x.endMin - x.startMin, 0)
+  const wanted = (s: PlannerState) => planMinutes(s) + s.unscheduled.reduce((m, u) => m + u.minutes, 0)
+
+  it('starts with no pace answers and the plain estimate', () => {
+    expect(planned().paceLog).toEqual([])
+    expect(planned().settings.paceFactor).toBe(1)
+  })
+
+  it('stretches the rest of the plan when sessions take longer', () => {
+    const before = planned()
+    const after = recordPace(recordPace(before, 'longer', now), 'longer', now)
+    expect(after.paceLog).toEqual([1.35, 1.35])
+    expect(after.settings.paceFactor).toBe(1.35)
+    expect(wanted(after)).toBeGreaterThan(wanted(before))
+  })
+
+  it('shrinks the rest of the plan when sessions are quicker', () => {
+    const before = planned()
+    const after = recordPace(before, 'shorter', now)
+    expect(after.settings.paceFactor).toBe(0.75)
+    expect(wanted(after)).toBeLessThan(wanted(before))
+  })
+
+  it('trims a topic by the shown minutes even at a slower pace', () => {
+    const slow = withPlan({ ...emptyState(), exams: [exam], settings: { ...DEFAULT_SETTINGS, paceFactor: 1.5 } }, now)
+    const t1 = slow.exams[0].topics[0]
+    const after = applyCut(slow, { examId: 'A', topicId: 't1', action: 'trim', minutesSaved: 150 }, now)
+    // 200 base x 1.25 confidence x 1.5 pace = 375; minus 150 leaves 225 = 120 base.
+    expect(t1.baseMinutes).toBe(200)
+    expect(after.exams[0].topics[0].baseMinutes).toBe(120)
+  })
+
+  it('reads an older save without pace answers', () => {
+    const old = JSON.stringify({ ...emptyState(), paceLog: undefined })
+    expect(loadState(old).paceLog).toEqual([])
   })
 })

@@ -6,6 +6,8 @@ import { confidenceAfterQuiz, requestQuiz, requestQuizFromNotes, type NotesSourc
 import type { Confidence } from '../scheduler'
 import type { PlanChange } from '../state/planner'
 import { duration } from './format'
+import { paceLine } from './pace'
+import type { PaceAnswer } from '../insight/pace'
 
 const LEVELS: { value: Confidence; label: string }[] = [
   { value: 1, label: 'Lost' },
@@ -24,6 +26,8 @@ interface Props {
   onFinish: (confidence: Confidence | null) => PlanChange[]
   /** Questions answered wrong, to keep in the mistake deck. */
   onMistakes?: (wrong: QuizQuestion[]) => void
+  /** How long the session really took; returns the student's new pace factor. */
+  onPace?: (answer: PaceAnswer) => number
   onClose: () => void
 }
 
@@ -32,10 +36,18 @@ type Phase =
   | { kind: 'notes'; error: string | null }
   | { kind: 'asking'; questions: QuizQuestion[]; index: number; picked: number | null; correct: number; wrong: QuizQuestion[] }
   | { kind: 'rating'; reason: string | null }
-  | { kind: 'result'; correct: number | null; total: number; after: Confidence; changes: PlanChange[] }
+  | {
+      kind: 'result'
+      correct: number | null
+      total: number
+      after: Confidence
+      changes: PlanChange[]
+      pace: PaceAnswer | null
+      paceFactor: number
+    }
 
 /** End-of-session check: a short AI quiz, or a self-rating when the AI can't help. */
-export function QuizPanel({ course, topic, confidence, style, onFinish, onMistakes, onClose }: Props) {
+export function QuizPanel({ course, topic, confidence, style, onFinish, onMistakes, onPace, onClose }: Props) {
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' })
   // Notes this student gave for this topic before, kept only in this browser.
   const [source, setSource] = useState<NotesSource | null>(() => {
@@ -73,7 +85,7 @@ export function QuizPanel({ course, topic, confidence, style, onFinish, onMistak
 
   const finish = (after: Confidence | null, correct: number | null, total: number) => {
     const changes = onFinish(after)
-    setPhase({ kind: 'result', correct, total, after: after ?? before, changes })
+    setPhase({ kind: 'result', correct, total, after: after ?? before, changes, pace: null, paceFactor: 1 })
   }
   const skip = () => {
     onFinish(null)
@@ -174,6 +186,9 @@ export function QuizPanel({ course, topic, confidence, style, onFinish, onMistak
             before={before}
             after={phase.after}
             changes={phase.changes}
+            pace={phase.pace}
+            paceFactor={phase.paceFactor}
+            onPace={onPace && ((answer) => setPhase({ ...phase, pace: answer, paceFactor: onPace(answer) }))}
             onClose={onClose}
           />
         )}
@@ -352,6 +367,9 @@ export function QuizResult({
   before,
   after,
   changes,
+  pace = null,
+  paceFactor = 1,
+  onPace,
   onClose,
 }: {
   topic: string
@@ -360,6 +378,10 @@ export function QuizResult({
   before: Confidence
   after: Confidence
   changes: PlanChange[]
+  /** The student's answer on how long the session took, once given. */
+  pace?: PaceAnswer | null
+  paceFactor?: number
+  onPace?: (answer: PaceAnswer) => void
   onClose: () => void
 }) {
   return (
@@ -390,6 +412,19 @@ export function QuizResult({
           </ul>
         </>
       )}
+      {onPace && pace === null && (
+        <fieldset className="pace-ask">
+          <legend>{t('How long did this session take?')}</legend>
+          <div className="pace-options">
+            {PACE_OPTIONS.map(([answer, label]) => (
+              <button key={answer} type="button" className="quiet small" onClick={() => onPace(answer)}>
+                {t(label)}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      {pace !== null && <p className="pace-done">{paceLine(paceFactor) ?? t('Your plan keeps its estimates.')}</p>}
       <div className="form-actions">
         <button type="button" onClick={onClose}>
           {t('Back to my plan')}
@@ -398,3 +433,9 @@ export function QuizResult({
     </>
   )
 }
+
+const PACE_OPTIONS: [PaceAnswer, string][] = [
+  ['shorter', 'Less than planned'],
+  ['right', 'About right'],
+  ['longer', 'Longer than planned'],
+]

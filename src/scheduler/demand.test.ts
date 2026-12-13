@@ -52,3 +52,15 @@ describe('examDemand', () => {
     expect(examDemand({ ...exam, topics: [] }).totalMin).toBe(0)
   })
 })
+
+describe('personal pace', () => {
+  it('stretches every estimate by the pace factor', () => {
+    expect(learnMinutes(topic({ confidence: 3 }), 1.3)).toBe(160)
+    expect(learnMinutes(topic({ confidence: 3 }), 0.8)).toBe(100)
+  })
+
+  it('carries the pace into an exam total and its review', () => {
+    const exam: Exam = { id: 'e1', course: 'C', date: '2026-12-20', startMin: 600, durationMin: 90, topics: [topic()] }
+    expect(examDemand(exam, 1.5)).toEqual({ examId: 'e1', learnMin: 180, reviewMin: 40, totalMin: 220 })
+  })
+})

@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { addDays, learnMinutes, type Confidence, type Exam, type ISODate, type Topic, type Weight } from '../scheduler'
 import { requestBreakdown, toTopics } from '../ai/breakdown'
+import { courseColor } from './colors'
 import { clock, dayLabel, duration, newId, parseClock } from './format'
 
 const CONFIDENCE: Record<Confidence, string> = {
@@ -47,13 +48,29 @@ export function ExamsView({ exams, today, onSave, onRemove }: Props) {
       <ul className="exam-list">
         {exams.map((e) =>
           draft?.id === e.id ? null : (
-            <li key={e.id} className="exam-summary">
+            <li key={e.id} className="exam-summary" style={{ '--course': courseColor(exams, e.id) } as CSSProperties}>
               <div>
                 <strong>{e.course || 'Untitled exam'}</strong>
                 <span className="muted">
                   {dayLabel(e.date)}, {clock(e.startMin)}. {e.topics.length} topics,{' '}
                   {duration(e.topics.reduce((m, t) => m + learnMinutes(t), 0))} of study
                 </span>
+                {e.topics.length > 0 && (
+                  <ul className="topic-chips">
+                    {[...e.topics]
+                      .sort((a, b) => a.confidence - b.confidence)
+                      .map((t) => (
+                        <li key={t.id} aria-label={`${t.name}, confidence ${t.confidence} of 5`}>
+                          <span aria-hidden="true">{t.name}</span>
+                          <span className="conf" aria-hidden="true">
+                            {[1, 2, 3, 4, 5].map((n) => (
+                              <span key={n} className={n <= t.confidence ? 'is-on' : ''} />
+                            ))}
+                          </span>
+                        </li>
+                      ))}
+                  </ul>
+                )}
               </div>
               <span className="row-actions">
                 <button type="button" className="quiet" onClick={() => setDraft(structuredClone(e))}>

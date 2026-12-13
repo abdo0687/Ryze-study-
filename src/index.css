@@ -1063,10 +1063,46 @@ textarea {
 }
 
 .exam-summary {
-  padding: 0.85rem 1rem;
+  padding: 1rem 1.1rem;
   background: var(--sheet);
   border: 1px solid var(--line);
+  border-left: 0.4rem solid var(--course, var(--accent));
   border-radius: var(--radius);
+}
+
+.topic-chips {
+  list-style: none;
+  padding: 0;
+  margin: 0.6rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.topic-chips li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  background: var(--paper);
+  font-size: var(--step--1);
+}
+
+.conf {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.conf span {
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: var(--line);
+}
+
+.conf span.is-on {
+  background: var(--course, var(--accent));
 }
 
 .exam-summary > div {

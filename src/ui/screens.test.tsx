@@ -74,6 +74,12 @@ describe('screens with the demo week', () => {
     expect(note).not.toContain('before its exam')
   })
 
+  it('exams screen lists each topic with how sure the student feels', () => {
+    const html = renderToStaticMarkup(<ExamsView exams={state.exams} today={now.date} onSave={noop} onRemove={noop} />)
+    const first = state.exams[0].topics[0]
+    expect(html).toContain(`aria-label="${first.name}, confidence ${first.confidence} of 5"`)
+  })
+
   it('exams and week screens render the demo data', () => {
     expect(renderToStaticMarkup(<ExamsView exams={state.exams} today={now.date} onSave={noop} onRemove={noop} />)).toContain('Systems Analysis')
     expect(

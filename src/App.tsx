@@ -258,6 +258,7 @@ function App() {
             commitments={state.commitments}
             exams={state.exams}
             today={now.date}
+            nowMin={now.minute}
             onSettings={planner.saveSettings}
             onSaveCommitment={planner.saveCommitment}
             onRemoveCommitment={planner.removeCommitment}

@@ -32,4 +32,11 @@ describe('weekGlance', () => {
     // Half of 4 h, in whole 50-minute sessions.
     expect(days[3].studyMin).toBe(100)
   })
+
+  it('counts only the room left today once the day has started', () => {
+    // At 21:00 on Sunday, 21:00 to 23:30 is left: the session slots that fit there, breaks left out.
+    const evening = weekGlance('2026-12-13', { settings, commitments: [lecture], exams: [exam] }, 21 * 60)
+    expect(evening[0].studyMin).toBe(130)
+    expect(evening[1].studyMin).toBe(days[1].studyMin)
+  })
 })

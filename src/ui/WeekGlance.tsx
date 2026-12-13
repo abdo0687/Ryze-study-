@@ -1,19 +1,21 @@
 import { t } from '../i18n/i18n'
-import type { Commitment, Exam, ISODate, Settings } from '../scheduler'
+import type { Commitment, Exam, ISODate, MinuteOfDay, Settings } from '../scheduler'
 import { courseColor } from './colors'
 import { clock, duration, longDayLabel, weekdayShort } from './format'
 import { weekGlance } from './glance'
 
 interface Props {
   today: ISODate
+  /** Minute of the day now: today counts only the room still left. */
+  nowMin?: MinuteOfDay
   settings: Settings
   commitments: Commitment[]
   exams: Exam[]
 }
 
 /** The next seven days as bars from waking to sleep, with what is busy and how much study fits. */
-export function WeekGlance({ today, settings, commitments, exams }: Props) {
-  const days = weekGlance(today, { settings, commitments, exams })
+export function WeekGlance({ today, nowMin, settings, commitments, exams }: Props) {
+  const days = weekGlance(today, { settings, commitments, exams }, nowMin)
   const [from, to] = days[0].span
   const at = (min: number) => `${((min - from) / (to - from)) * 100}%`
   const width = (a: number, b: number) => `${((b - a) / (to - from)) * 100}%`

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { t } from '../i18n/i18n'
-import type { Commitment, Exam, ISODate, Settings } from '../scheduler'
+import type { Commitment, Exam, ISODate, MinuteOfDay, Settings } from '../scheduler'
 import { clock, dayLabel, newId, parseClock, WEEKDAYS } from './format'
 import { WeekGlance } from './WeekGlance'
 
@@ -9,12 +9,13 @@ interface Props {
   commitments: Commitment[]
   exams: Exam[]
   today: ISODate
+  nowMin?: MinuteOfDay
   onSettings: (s: Settings) => void
   onSaveCommitment: (c: Commitment) => void
   onRemoveCommitment: (id: string) => void
 }
 
-export function WeekView({ settings, commitments, exams, today, onSettings, onSaveCommitment, onRemoveCommitment }: Props) {
+export function WeekView({ settings, commitments, exams, today, nowMin, onSettings, onSaveCommitment, onRemoveCommitment }: Props) {
   const [kind, setKind] = useState<'weekly' | 'once'>('weekly')
   const [title, setTitle] = useState('')
   const [weekday, setWeekday] = useState(1)
@@ -44,7 +45,7 @@ export function WeekView({ settings, commitments, exams, today, onSettings, onSa
     <section className="week" aria-labelledby="week-title">
       <h2 id="week-title">{t('Your week')}</h2>
 
-      <WeekGlance today={today} settings={settings} commitments={commitments} exams={exams} />
+      <WeekGlance today={today} nowMin={nowMin} settings={settings} commitments={commitments} exams={exams} />
 
       <div className="week-forms">
 

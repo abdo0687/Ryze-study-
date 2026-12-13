@@ -28,8 +28,11 @@ interface Context {
   exams: Exam[]
 }
 
-/** The next seven days as the planner sees them: busy time, exams and study room. */
-export function weekGlance(today: ISODate, ctx: Context): GlanceDay[] {
+/**
+ * The next seven days as the planner sees them: busy time, exams and study room.
+ * With `nowMin`, today's room counts only from that minute on.
+ */
+export function weekGlance(today: ISODate, ctx: Context, nowMin?: MinuteOfDay): GlanceDay[] {
   const awake = awakeIntervals(ctx.settings.sleep)
   const span: [MinuteOfDay, MinuteOfDay] = [Math.min(...awake.map(([s]) => s)), Math.max(...awake.map(([, e]) => e))]
   const clip = (from: number, to: number) => ({ from: Math.max(from, span[0]), to: Math.min(to, span[1]) })
@@ -44,7 +47,8 @@ export function weekGlance(today: ISODate, ctx: Context): GlanceDay[] {
       .sort((a, b) => a.from - b.from)
     const exam = ctx.exams.find((e) => e.date === date)
     const afterExam = ctx.exams.some((e) => e.date === addDays(date, -1))
-    const studyMin = dayCapacity(freeIntervals(date, ctx), ctx.settings, { afterExam })
+    const from = i === 0 && nowMin !== undefined ? { fromMin: nowMin } : {}
+    const studyMin = dayCapacity(freeIntervals(date, ctx, from), ctx.settings, { afterExam })
     return { date, span, busy, ...(exam ? { exam: { course: exam.course, startMin: exam.startMin } } : {}), studyMin }
   })
 }

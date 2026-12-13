@@ -1,19 +1,24 @@
 /*
- * Crunchless. A calm desk at the end of term: misty paper, pine ink, and one
- * colour per course that follows a subject everywhere. The loudest thing on
- * screen is the one session to do next.
+ * Crunchless. A lake at dusk: cool mist paper, deep blue ink, and one filled
+ * card for the session to do next, with its start time as the biggest thing
+ * on screen. Each course keeps one colour everywhere it appears.
  */
 :root {
-  --paper: #f1f4f2;
+  --paper: #e9eff4;
   --sheet: #ffffff;
-  --ink: #1c2826;
-  --muted: #566562;
-  --line: #d6dfdb;
-  --accent: #1f6b5f;
+  --ink: #142131;
+  --muted: #4d5e70;
+  --line: #d0dbe5;
+  --accent: #26467a;
   --accent-ink: #ffffff;
-  --fits: #2c7a4b;
-  --tight: #9a620f;
-  --over: #b93a2b;
+  --accent-soft: #dbe5f3;
+  --hero: #1f3d6e;
+  --hero-ink: #ffffff;
+  --hero-muted: #bccde8;
+  --hero-warn: #f6c983;
+  --fits: #24734a;
+  --tight: #8f5a0a;
+  --over: #b3382a;
   --focus: #1f6fd1;
   --course: var(--accent);
 
@@ -36,13 +41,16 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #111816;
-    --sheet: #18221f;
-    --ink: #e3ebe8;
-    --muted: #9fb2ad;
-    --line: #2b3935;
-    --accent: #6cc2b0;
-    --accent-ink: #0f1a17;
+    --paper: #0e1520;
+    --sheet: #162131;
+    --ink: #e3ebf4;
+    --muted: #9cadc0;
+    --line: #26364a;
+    --accent: #91b2ea;
+    --accent-ink: #0e1520;
+    --accent-soft: #1d2d45;
+    --hero: #1c3a6a;
+    --hero-muted: #aec2e4;
     --fits: #5cc08a;
     --tight: #e3a64a;
     --over: #ef7a69;
@@ -99,38 +107,78 @@ select {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.5rem 0 1.25rem;
+  padding: 0.5rem 0 1.5rem;
 }
 
 .wordmark {
   font-size: var(--step-1);
   font-weight: 700;
   letter-spacing: -0.02em;
+  color: var(--accent);
 }
 
 .top nav {
   display: flex;
   gap: 0.25rem;
-  padding: 0.25rem;
-  background: var(--sheet);
-  border: 1px solid var(--line);
-  border-radius: 999px;
 }
 
 .tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
   border: 0;
   background: none;
-  padding: 0.45rem 0.95rem;
+  padding: 0.45rem 0.9rem;
   border-radius: 999px;
   color: var(--muted);
-  cursor: pointer;
-  min-height: 2.5rem;
+  font-weight: 700;
+  min-height: 2.75rem;
+}
+
+.tab svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tab:hover {
+  color: var(--ink);
 }
 
 .tab.is-active {
-  background: var(--ink);
-  color: var(--paper);
-  font-weight: 700;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* On a phone the sections sit in a bar at the bottom, under the thumb. */
+@media (max-width: 40rem) {
+  .app {
+    padding-bottom: 6.5rem;
+  }
+  .top {
+    padding-bottom: 1rem;
+  }
+  .top nav {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 5;
+    justify-content: space-around;
+    padding: 0.35rem 0.5rem calc(0.35rem + env(safe-area-inset-bottom));
+    background: var(--sheet);
+    border-top: 1px solid var(--line);
+  }
+  .tab {
+    flex: 1;
+    flex-direction: column;
+    gap: 0.1rem;
+    padding: 0.35rem 0.25rem;
+    border-radius: 0.8rem;
+    font-size: 0.8rem;
+  }
 }
 
 .main > section {
@@ -284,14 +332,14 @@ button:disabled {
 
 .plan-layout {
   display: grid;
-  gap: 1.5rem;
+  gap: 2rem;
   align-items: start;
 }
 
 @media (min-width: 60rem) {
   .plan-layout {
-    grid-template-columns: minmax(0, 1fr) 21rem;
-    gap: 2rem;
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    gap: 2.5rem;
   }
   .plan-side {
     position: sticky;
@@ -301,80 +349,307 @@ button:disabled {
 
 .plan {
   display: grid;
-  gap: 1.25rem;
+  gap: 1.5rem;
 }
 
 .plan-side {
   display: grid;
-  gap: 0.75rem;
+  gap: 2rem;
   justify-items: start;
 }
 
-/* Up next: the one loud thing */
-
-.next {
-  position: relative;
+.home-head {
   display: grid;
-  gap: 0.35rem;
-  padding: 1.5rem 1.5rem 1.25rem 1.75rem;
-  border-radius: 1.25rem;
-  background: color-mix(in srgb, var(--course) 12%, var(--sheet));
-  border: 1px solid color-mix(in srgb, var(--course) 35%, var(--line));
-  overflow: hidden;
+  gap: 0.2rem;
 }
 
-.next::before {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 0.45rem;
-  background: var(--course);
+.home-date {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.main .home-head h2 {
+  font-size: clamp(1.6rem, 4.5vw, var(--step-3));
+  max-width: 24ch;
+}
+
+/* Up next: the one loud thing. Its start time is the biggest type in the app. */
+
+.next {
+  display: grid;
+  gap: 0.2rem;
+  padding: 1.25rem 1.5rem 1.5rem;
+  border-radius: 1.5rem;
+  background: var(--hero);
+  color: var(--hero-ink);
+}
+
+.next-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
 }
 
 .next-label {
-  font-size: var(--step--1);
   font-weight: 700;
-  color: color-mix(in srgb, var(--course) 70%, var(--ink));
+  color: var(--hero-muted);
 }
 
 .next.is-overdue .next-label {
-  color: var(--tight);
+  color: var(--hero-warn);
+}
+
+.next-course {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+  text-align: right;
+}
+
+.next-course::before {
+  content: '';
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: var(--course);
+  box-shadow: 0 0 0 2px var(--hero-ink);
+  flex: none;
+}
+
+.next-time {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.9rem;
+  margin-top: 0.75rem;
+}
+
+.next-clock {
+  font-size: clamp(3.5rem, 13vw, 5.5rem);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+}
+
+.next-in {
+  font-size: var(--step-1);
+  color: var(--hero-muted);
 }
 
 .next-topic {
-  font-size: clamp(1.75rem, 5vw, var(--step-4));
+  font-size: clamp(1.35rem, 4vw, 1.85rem);
   font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
+  line-height: 1.2;
+  margin-top: 0.6rem;
 }
 
 .next-meta {
-  color: var(--muted);
-  font-size: var(--step-1);
+  color: var(--hero-muted);
 }
 
 .next-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.6rem;
-  margin-top: 0.75rem;
+  margin-top: 1.1rem;
+}
+
+.next-actions button {
+  flex: 1 1 10rem;
+  min-height: 3rem;
+  border-radius: 999px;
 }
 
 .next-actions button:first-child {
-  background: var(--course);
-  border-color: var(--course);
-  color: #fff;
-  min-width: 9rem;
+  background: var(--hero-ink);
+  border-color: var(--hero-ink);
+  color: var(--hero);
 }
 
-.next-hint {
-  color: var(--muted);
-  font-size: var(--step--1);
-  margin-top: 0.25rem;
+.next-actions button.quiet {
+  background: transparent;
+  color: var(--hero-ink);
+  border-color: color-mix(in srgb, var(--hero-ink) 45%, transparent);
+  font-weight: 700;
+}
+
+.next-actions button.quiet:hover {
+  border-color: var(--hero-ink);
 }
 
 .next.is-clear {
-  --course: var(--fits);
+  background: var(--sheet);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+
+.next.is-clear .next-label {
+  color: var(--fits);
+}
+
+.next.is-clear .next-meta {
+  color: var(--muted);
+}
+
+/* Your exams: days left, in each course's colour */
+
+.countdown {
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.main .countdown h2,
+.main .later h3 {
+  font-size: var(--step-1);
+  letter-spacing: -0.01em;
+}
+
+.counts {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.count {
+  --state: var(--fits);
+  display: grid;
+  grid-template-columns: 4.25rem minmax(0, 1fr) auto;
+  gap: 0.85rem;
+  align-items: start;
+  padding: 0.9rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.count.is-tight {
+  --state: var(--tight);
+}
+
+.count.is-overloaded {
+  --state: var(--over);
+}
+
+.count-left {
+  display: grid;
+  line-height: 1;
+}
+
+.count-num {
+  font-size: 2.4rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: color-mix(in srgb, var(--course) 80%, var(--ink));
+}
+
+.count-num:only-child {
+  font-size: var(--step-1);
+  padding-top: 0.4rem;
+}
+
+.count-unit {
+  color: var(--muted);
+  font-size: var(--step--1);
+  margin-top: 0.2rem;
+}
+
+.count-body {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.count-course {
+  font-weight: 700;
+}
+
+.count-when,
+.count-topics {
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+.count-progress {
+  display: grid;
+  gap: 0.3rem;
+  margin-top: 0.35rem;
+}
+
+.segments {
+  display: flex;
+  gap: 3px;
+}
+
+.segments span {
+  flex: 1;
+  height: 0.4rem;
+  border-radius: 999px;
+  background: var(--line);
+}
+
+.segments span.is-done {
+  background: var(--course);
+}
+
+/* Later this week */
+
+.later {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.later ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.later-day {
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+  gap: 0.85rem;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  background: none;
+  color: var(--ink);
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  padding: 0.85rem 0.5rem;
+  font-weight: 400;
+}
+
+.later-day:hover,
+.later-day.is-picked {
+  background: var(--accent-soft);
+}
+
+.later-date {
+  display: grid;
+  justify-items: center;
+  line-height: 1.1;
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+.later-date strong {
+  font-size: var(--step-2);
+  color: var(--ink);
+}
+
+.later-what {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.later-topics span {
+  font-weight: 700;
+}
+
+.later-meta {
+  color: var(--muted);
+  font-size: var(--step--1);
 }
 
 /* Week strip */
@@ -406,8 +681,9 @@ button:disabled {
 }
 
 .strip-day.is-picked {
-  border-color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--ink);
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 
 .strip-name {
@@ -439,7 +715,7 @@ button:disabled {
 }
 
 .strip-day.is-picked .strip-bar span {
-  background: var(--ink);
+  background: var(--accent);
 }
 
 .strip-exams {

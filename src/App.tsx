@@ -2,6 +2,7 @@ import { useEffect, useState, type CSSProperties } from 'react'
 import { capacityCheck } from './scheduler'
 import { momentOf } from './state/planner'
 import { usePlanner } from './state/usePlanner'
+import { ExamCountdown } from './ui/ExamCountdown'
 import { ExamsView } from './ui/ExamsView'
 import { LoadChart } from './ui/LoadChart'
 import { courseColor } from './ui/colors'
@@ -10,8 +11,13 @@ import { QuizPanel } from './ui/QuizPanel'
 import { WeekView } from './ui/WeekView'
 
 type Tab = 'plan' | 'exams' | 'week'
+const ICONS: Record<Tab, string> = {
+  plan: 'M4 6h16M4 12h10M4 18h7',
+  exams: 'M7 3v3M17 3v3M4 8h16M5 5h14v15H5zM9 13h2v2H9z',
+  week: 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z',
+}
 const TABS: [Tab, string][] = [
-  ['plan', 'Plan'],
+  ['plan', 'Today'],
   ['exams', 'Exams'],
   ['week', 'My week'],
 ]
@@ -47,7 +53,10 @@ function App() {
               aria-current={tab === id ? 'page' : undefined}
               onClick={() => setTab(id)}
             >
-              {label}
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d={ICONS[id]} />
+              </svg>
+              <span>{label}</span>
             </button>
           ))}
         </nav>
@@ -98,6 +107,7 @@ function App() {
                 onQuiz={setQuizFor}
               />
               <aside className="plan-side">
+                <ExamCountdown exams={state.exams} checks={checks} today={now.date} sessions={state.sessions} />
                 <LoadChart exams={state.exams} checks={checks} today={now.date} onAcceptCut={planner.acceptCut} />
                 <button type="button" className="quiet small" onClick={planner.replanNow}>
                   Replan from now

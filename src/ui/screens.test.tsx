@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { capacityCheck } from '../scheduler'
 import { demoState } from '../state/demo'
 import { withPlan } from '../state/planner'
+import { ExamCountdown } from './ExamCountdown'
 import { ExamsView } from './ExamsView'
 import { LoadChart } from './LoadChart'
 import { PlanView } from './PlanView'
@@ -42,6 +43,25 @@ describe('screens with the demo week', () => {
     expect(html).toContain('move it')
     expect(html).toContain('strip-day')
     expect(html).toContain('<h3>Today</h3>')
+  })
+
+  it('plan opens with the date and the nearest exam, counts down to the next session and lists later days', () => {
+    const html = renderToStaticMarkup(
+      <PlanView exams={state.exams} sessions={state.sessions} unscheduled={state.unscheduled} today={now.date} minute={now.minute} onMark={noop} />,
+    )
+    expect(html).toContain('Sunday 13 December')
+    expect(html).toMatch(/<h2[^>]*>[^<]*exam (today|tomorrow|in \d+ days)/)
+    expect(html).toMatch(/class="next-in">(now|in \d|tomorrow|until)/)
+    expect(html).toContain('Later this week')
+  })
+
+  it('exam countdown shows each exam with its days left and whether it fits', () => {
+    const html = renderToStaticMarkup(
+      <ExamCountdown exams={state.exams} checks={capacityCheck({ ...state, from: now })} today={now.date} />,
+    )
+    for (const e of state.exams) expect(html).toContain(e.course)
+    expect(html).toMatch(/class="count-num">\d+</)
+    expect(html).toMatch(/Tight|Fits|Does not fit/)
   })
 
   it('names the exam whose study has no free slot', () => {

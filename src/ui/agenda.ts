@@ -1,5 +1,6 @@
-import type { ISODate, MinuteOfDay, SessionKind, SessionStatus, StudySession } from '../scheduler'
-import { addDays } from '../scheduler/dates'
+import type { Exam, ISODate, MinuteOfDay, SessionKind, SessionStatus, StudySession } from '../scheduler'
+import { addDays, daysBetween } from '../scheduler/dates'
+import { duration } from './format'
 
 /** Back-to-back sessions of one topic, shown as one block in the day view. */
 export interface Block {
@@ -83,4 +84,46 @@ export function dayLoads(sessions: StudySession[], from: ISODate, to: ISODate): 
     out.push({ date: d, studyMin })
   }
   return out
+}
+
+/** How long until a start: "in 25 min", "in 2 h 15 min", "tomorrow", "in 3 days", or "now". */
+export function startsIn(date: ISODate, startMin: MinuteOfDay, now: { date: ISODate; minute: MinuteOfDay }): string {
+  const days = daysBetween(now.date, date)
+  if (days > 1) return `in ${days} days`
+  if (days === 1) return 'tomorrow'
+  const min = startMin - now.minute
+  return min <= 0 ? 'now' : `in ${duration(min)}`
+}
+
+const dayWord = (n: number) => (n <= 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`)
+
+/** One line for the top of the plan: the nearest exam, and how many more fall in the next seven days. */
+export function examHeadline(exams: Exam[], today: ISODate): string {
+  const coming = exams
+    .filter((e) => e.date >= today)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.startMin - b.startMin)
+  const first = coming[0]
+  if (!first) return 'No exams coming up.'
+  const more = coming.slice(1).filter((e) => daysBetween(today, e.date) < 7).length
+  return `${first.course} exam ${dayWord(daysBetween(today, first.date))}${more > 0 ? `, and ${more} more this week` : ''}.`
+}
+
+/** The next days after `today` that have study planned, with their blocks; missed sessions left out. */
+export function laterDays(
+  sessions: StudySession[],
+  today: ISODate,
+  limit: number,
+): { date: ISODate; studyMin: number; blocks: Block[] }[] {
+  const byDay = new Map<ISODate, StudySession[]>()
+  for (const x of sessions) {
+    if (x.date <= today || x.status === 'missed') continue
+    byDay.set(x.date, [...(byDay.get(x.date) ?? []), x])
+  }
+  return [...byDay.keys()]
+    .sort()
+    .slice(0, limit)
+    .map((date) => {
+      const blocks = groupBlocks(byDay.get(date)!)
+      return { date, studyMin: blocks.reduce((m, b) => m + b.studyMin, 0), blocks }
+    })
 }

@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from 'react'
 import type { Exam, ISODate, MinuteOfDay, StudySession, StudyUnit } from '../scheduler'
-import { dayLoads, groupBlocks, nextUp, type Block } from './agenda'
+import { dayLoads, examHeadline, groupBlocks, laterDays, nextUp, startsIn, type Block } from './agenda'
 import { courseColor } from './colors'
 import { clock, dayLabel, duration, longDayLabel } from './format'
 
@@ -33,6 +33,7 @@ export function PlanView({ exams, sessions, unscheduled, today, minute = 0, onMa
   const day = picked && picked >= today && picked <= lastExam ? picked : today
   const blocks = groupBlocks(sessions.filter((s) => s.date === day))
   const next = nextUp(sessions, { date: today, minute })
+  const later = laterDays(sessions, today, 4)
   const missingByExam = new Map<string, number>()
   for (const u of unscheduled) missingByExam.set(u.examId, (missingByExam.get(u.examId) ?? 0) + u.minutes)
   const missing = [...missingByExam]
@@ -41,10 +42,11 @@ export function PlanView({ exams, sessions, unscheduled, today, minute = 0, onMa
 
   return (
     <section className="plan" aria-labelledby="plan-title">
-      <h2 id="plan-title" className="sr-only">
-        Your plan
-      </h2>
-      <NextCard next={next} topicOf={topicOf} examOf={examOf} color={color} today={today} onMark={onMark} onQuiz={onQuiz} />
+      <header className="home-head">
+        <p className="home-date">{longDayLabel(today)}</p>
+        <h2 id="plan-title">{examHeadline(exams, today)}</h2>
+      </header>
+      <NextCard next={next} topicOf={topicOf} examOf={examOf} color={color} today={today} minute={minute} onMark={onMark} onQuiz={onQuiz} />
 
       {loads.length > 0 && (
         <div className="strip" role="group" aria-label="Days until your last exam">
@@ -101,6 +103,38 @@ export function PlanView({ exams, sessions, unscheduled, today, minute = 0, onMa
           </p>
         )}
       </div>
+
+      {later.length > 0 && (
+        <section className="later" aria-labelledby="later-title">
+          <h3 id="later-title">Later this week</h3>
+          <ol>
+            {later.map((d) => (
+              <li key={d.date}>
+                <button type="button" className={`later-day${d.date === day ? ' is-picked' : ''}`} onClick={() => setPicked(d.date)}>
+                  <span className="later-date">
+                    <span>{weekdayShort(d.date)}</span>
+                    <strong>{dayNumber(d.date)}</strong>
+                  </span>
+                  <span className="later-what">
+                    <span className="later-topics">
+                      {d.blocks.map((b, i) => (
+                        <span key={b.sessionIds[0]} style={color(b.examId)}>
+                          {i > 0 && ', '}
+                          {b.kind === 'review' ? `Review ${examOf(b.examId)?.course ?? ''}` : topicOf(b.examId, b.topicId)}
+                        </span>
+                      ))}
+                    </span>
+                    <span className="later-meta">
+                      {duration(d.studyMin)} of study
+                      {examsOn(d.date).map((e) => `, ${e.course} exam at ${clock(e.startMin)}`).join('')}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
     </section>
   )
 }
@@ -128,6 +162,7 @@ function BlockRow({ block, topic, course, style }: { block: Block; topic: string
 interface NextProps {
   next: ReturnType<typeof nextUp>
   today: ISODate
+  minute: MinuteOfDay
   topicOf: (examId: string, topicId: string | null) => string
   examOf: (id: string) => Exam | undefined
   color: (examId: string) => CSSProperties
@@ -135,7 +170,7 @@ interface NextProps {
   onQuiz?: (id: string) => void
 }
 
-function NextCard({ next, today, topicOf, examOf, color, onMark, onQuiz }: NextProps) {
+function NextCard({ next, today, minute, topicOf, examOf, color, onMark, onQuiz }: NextProps) {
   if (!next) {
     return (
       <div className="next is-clear">
@@ -148,14 +183,27 @@ function NextCard({ next, today, topicOf, examOf, color, onMark, onQuiz }: NextP
   const { session: s, state } = next
   const course = examOf(s.examId)?.course ?? ''
   const topic = s.kind === 'review' ? `Review ${course}` : topicOf(s.examId, s.topicId)
-  const when = s.date === today ? `${clock(s.startMin)} to ${clock(s.endMin)}` : `${dayLabel(s.date)}, ${clock(s.startMin)} to ${clock(s.endMin)}`
   const label = state === 'overdue' ? 'Did you study this?' : state === 'now' ? 'Studying now' : 'Up next'
+  const when =
+    state === 'overdue'
+      ? 'earlier today'
+      : state === 'now'
+        ? `until ${clock(s.endMin)}`
+        : startsIn(s.date, s.startMin, { date: today, minute })
   return (
     <div className={`next is-${state}`} style={color(s.examId)}>
-      <p className="next-label">{label}</p>
+      <p className="next-top">
+        <span className="next-label">{label}</span>
+        <span className="next-course">{s.kind === 'review' ? 'Every topic' : course}</span>
+      </p>
+      <p className="next-time">
+        <span className="next-clock">{clock(s.startMin)}</span>
+        <span className="next-in">{when}</span>
+      </p>
       <p className="next-topic">{topic}</p>
       <p className="next-meta">
-        {when}, {s.kind === 'review' ? 'every topic' : course}
+        {s.date === today ? '' : `${dayLabel(s.date)}, `}
+        {clock(s.startMin)} to {clock(s.endMin)}, {duration(s.endMin - s.startMin)}
       </p>
       <div className="next-actions">
         {onQuiz && s.kind === 'learn' ? (
@@ -171,7 +219,6 @@ function NextCard({ next, today, topicOf, examOf, color, onMark, onQuiz }: NextP
           {state === 'upcoming' ? "Can't make it, move it" : 'Missed it, move it'}
         </button>
       </div>
-      <p className="next-hint">Moving a session replans the rest of your week inside your daily limit.</p>
     </div>
   )
 }

@@ -187,6 +187,22 @@ describe('generatePlan', () => {
     expect(unscheduledTotal(result)).toBe(1080 - 720)
   })
 
+  it('does not let a later exam that cannot fit take time a nearer exam needs', () => {
+    // A fits on its own: 390 minutes needed, 480 before it.
+    // B is hopeless: 1200 minutes needed and only 720 more exist before it.
+    const week = input([
+      exam('A', '2026-12-15', h(8), [
+        topic('a1', 'A', { baseMinutes: 200, confidence: 2 }),
+        topic('a2', 'A', { baseMinutes: 100, confidence: 4 }),
+      ]),
+      exam('B', '2026-12-18', h(8), [topic('b1', 'B', { baseMinutes: 1000 })]),
+    ])
+    const { sessions, unscheduled } = generatePlan(week)
+    const forA = sessions.filter((s) => s.examId === 'A')
+    expect(total(forA)).toBe(examDemand(week.exams[0]).totalMin)
+    expect(unscheduled.every((u) => u.examId === 'B')).toBe(true)
+  })
+
   it('keeps the slots of two exams on the same day apart', () => {
     const sameDay = input([
       exam('A', '2026-12-15', h(10), [topic('a', 'A', { baseMinutes: 200 })]),

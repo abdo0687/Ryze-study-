@@ -153,7 +153,22 @@ function nextUnit(w: ExamWork, date: ISODate): StudyUnit | undefined {
   )
 }
 
-const slack = (w: ExamWork, i: number) => w.capLeft[i] - remaining(w)
+/**
+ * Capacity left before an exam minus the work it can still hope to get done.
+ * Work for nearer exams comes off the top first, so an exam that cannot fit
+ * whatever happens only counts what is left over: its deficit is not allowed
+ * to look more urgent than a nearer exam that can still be saved.
+ * `work` is in exam order.
+ */
+function slack(work: ExamWork[], w: ExamWork, i: number): number {
+  let nearer = 0
+  for (const other of work) {
+    if (other === w) break
+    nearer += remaining(other)
+  }
+  const canFit = Math.max(0, w.capLeft[i] - nearer)
+  return w.capLeft[i] - Math.min(remaining(w), canFit)
+}
 
 /**
  * Build a day-by-day plan. Each slot goes to the exam with the least slack
@@ -177,7 +192,7 @@ export function generatePlan(input: PlannerInput, history: StudySession[] = []):
       .filter((w) => slotBefore(slot, w.exam))
       .sort(
         (a, b) =>
-          slack(a, i) - slack(b, i) ||
+          slack(work, a, i) - slack(work, b, i) ||
           byStart(a.exam, b.exam) ||
           a.exam.id.localeCompare(b.exam.id),
       )

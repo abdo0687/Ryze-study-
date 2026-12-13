@@ -291,7 +291,7 @@ export function NotesForm({
         <span>{t('Paste your notes for this topic')}</span>
         <textarea rows={7} maxLength={MAX_NOTES_CHARS} value={text} onChange={(e) => setText(e.target.value)} />
       </label>
-      <p className="fine">{t('The questions come only from what you give here. Your notes stay in this browser for the next quiz on this topic.')}</p>
+      <p className="fine">{t('The questions come only from what you give here. Your notes go to the AI to write them, and a copy stays in this browser for the next quiz on this topic.')}</p>
       <div className="form-actions">
         <button type="button" disabled={text.trim().length < 40} onClick={() => onSubmit({ notes: text.trim() })}>
           {t('Write my quiz')}

@@ -186,7 +186,7 @@ function App() {
                   {t('Try a demo week')}
                 </button>
               </div>
-              <p className="fine">{t('No account. Everything stays in this browser.')}</p>
+              <p className="fine">{t('No account. Your plan stays in this browser.')}</p>
             </section>
           ) : (
             <>
@@ -267,7 +267,7 @@ function App() {
       </main>
 
       <footer className="foot">
-        <p>{t('Your plan stays in this browser. No account, no database. Only what you choose to send to AI (a syllabus, a schedule photo or a topic to quiz on) leaves your device, and it isn\'t saved.')}</p>
+        <p>{t('Your plan stays in this browser. No account, no database. Only what you send to AI leaves your device: a syllabus, a photo or PDF of your schedule, notes you quiz from, or a topic name. It goes to Cloudflare Workers AI to be processed, and Crunchless doesn\'t save it.')}</p>
         {state.exams.length > 0 && (
           <span className="row-actions">
             <button

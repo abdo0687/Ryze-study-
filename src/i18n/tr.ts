@@ -21,15 +21,15 @@ export const TR: Record<string, string> = {
     'Her seferinde bir oturum. Bitti ya da kaçırdım de, gerisi kendini ayarlar.',
   'Type in my first exam': 'İlk sınavımı yazayım',
   'Try a demo week': 'Örnek bir haftayı dene',
-  'No account. Everything stays in this browser.': 'Hesap yok. Her şey bu tarayıcıda kalır.',
+  'No account. Your plan stays in this browser.': 'Hesap yok. Planın bu tarayıcıda kalır.',
   'Add plan to my calendar': 'Planı takvimime ekle',
   'Replan from now': 'Şu andan yeniden planla',
   'Compare with a friend': 'Bir arkadaşla karşılaştır',
   'Install on this device': 'Bu cihaza yükle',
   'The calendar file opens in Google, Apple or Outlook calendar. Download it again after the plan changes.':
     'Takvim dosyası Google, Apple ya da Outlook takviminde açılır. Plan değişince yeniden indir.',
-  "Your plan stays in this browser. No account, no database. Only what you choose to send to AI (a syllabus, a schedule photo or a topic to quiz on) leaves your device, and it isn't saved.":
-    'Planın bu tarayıcıda kalır. Hesap yok, veritabanı yok. Cihazından yalnızca yapay zekâya göndermeyi seçtiğin şey çıkar (bir ders içeriği, bir takvim fotoğrafı ya da sınanacak bir konu) ve kaydedilmez.',
+  "Your plan stays in this browser. No account, no database. Only what you send to AI leaves your device: a syllabus, a photo or PDF of your schedule, notes you quiz from, or a topic name. It goes to Cloudflare Workers AI to be processed, and Crunchless doesn't save it.":
+    'Planın bu tarayıcıda kalır. Hesap yok, veritabanı yok. Cihazından yalnızca yapay zekâya gönderdiklerin çıkar: bir ders içeriği, takviminin fotoğrafı ya da PDF\'i, sınandığın notlar ya da bir konu adı. Bunlar işlenmek üzere Cloudflare Workers AI\'a gider ve Crunchless bunları kaydetmez.',
   'Load demo week': 'Örnek haftayı yükle',
   'Delete all exams, classes and the plan from this browser?': 'Tüm sınavlar, dersler ve plan bu tarayıcıdan silinsin mi?',
   'Clear everything': 'Her şeyi temizle',
@@ -227,8 +227,8 @@ export const TR: Record<string, string> = {
   'That PDF is over 3.5 MB. Paste the part for this topic instead.': 'Bu PDF 3,5 MB’tan büyük. Bunun yerine bu konuyla ilgili kısmı yapıştır.',
   'Quiz me on {topic} from my notes': '{topic} konusunda notlarımdan sına',
   'Paste your notes for this topic': 'Bu konuyla ilgili notlarını yapıştır',
-  'The questions come only from what you give here. Your notes stay in this browser for the next quiz on this topic.':
-    'Sorular yalnızca burada verdiklerinden çıkar. Notların bu konudaki bir sonraki sınav için bu tarayıcıda kalır.',
+  'The questions come only from what you give here. Your notes go to the AI to write them, and a copy stays in this browser for the next quiz on this topic.':
+    'Sorular yalnızca burada verdiklerinden çıkar. Notların soruları yazması için yapay zekâya gider ve bir kopyası bu konudaki bir sonraki sınav için bu tarayıcıda kalır.',
   'Write my quiz': 'Sınavımı hazırla',
   'Use a PDF of my slides': 'Slaytlarımın PDF’ini kullan',
   'How sure do you feel about {topic} now?': '{topic} konusunda şimdi ne kadar eminsin?',

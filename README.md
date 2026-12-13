@@ -11,7 +11,9 @@ Most study planners just list tasks. Crunchless treats your exam week like a pro
 
 ## Privacy
 
-There are no accounts and no database. Everything you enter stays in your browser's storage.
+There are no accounts and no database. Your exams, week, plan, quiz results and mistake deck stay in your browser's storage.
+
+The AI features send what you give them to Cloudflare Workers AI to be processed: a pasted syllabus, a photo or PDF of a syllabus or timetable, notes or slides you want a quiz from, or a course and topic name. Crunchless doesn't save any of it on a server; the answer comes back to your browser and that's it. Notes you quiz from are also kept in your browser so the next quiz on that topic can reuse them. A share link for comparing with a friend holds its data in the link itself, after the `#`, so it isn't uploaded either.
 
 ## How it works
 

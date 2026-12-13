@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { t } from '../i18n/i18n'
 import { duration } from './format'
 
@@ -12,8 +13,15 @@ interface OfferProps {
 /** After a run of missed sessions, offer a lighter plan in one tap. */
 export function LighterOffer({ missed, fromMin, toMin, onLighter, onNotNow }: OfferProps) {
   const same = toMin >= fromMin
+  const box = useRef<HTMLElement>(null)
+  // The offer appears at the top while the student is usually scrolled down
+  // at the session they just marked, so bring it into view once.
+  useEffect(() => {
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    box.current?.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' })
+  }, [])
   return (
-    <section className="lighter" aria-labelledby="lighter-title">
+    <section ref={box} className="lighter" aria-labelledby="lighter-title" role="region">
       <h2 id="lighter-title">{t('You missed the last {n} sessions.', { n: missed })}</h2>
       <p>
         {same

@@ -2342,6 +2342,7 @@ button.danger-solid {
 /* Lighter plan after missed sessions */
 
 .lighter {
+  scroll-margin-top: 16px;
   margin: 0 0 1.25rem;
   padding: 1rem 1.15rem;
   border-radius: var(--radius);

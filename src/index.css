@@ -2020,14 +2020,20 @@ label.button:focus-within {
 
 .reading-easy {
   display: flex;
+  flex-direction: row;
   gap: 0.6rem;
+  font-size: var(--step-0);
+  color: var(--ink);
   align-items: flex-start;
   cursor: pointer;
 }
 
 .reading-easy input {
+  flex: none;
   width: 1.2rem;
   height: 1.2rem;
+  min-height: 0;
+  padding: 0;
   margin-top: 0.2rem;
   accent-color: var(--accent);
 }
@@ -2202,11 +2208,6 @@ label.button:focus-within {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-}
-
-label.button:focus-within {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
 }
 
 .restore {

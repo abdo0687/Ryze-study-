@@ -285,6 +285,9 @@ function App() {
           confidence={quiz.topic.confidence}
           style={{ '--course': courseColor(state.exams, quiz.exam.id) } as CSSProperties}
           onFinish={(c) => planner.finish(quiz.session.id, c)}
+          onMistakes={(wrong) =>
+            planner.addMistakes({ examId: quiz.exam.id, topicId: quiz.topic.id, topic: quiz.topic.name }, wrong)
+          }
           onClose={() => setQuizFor(null)}
         />
       )}

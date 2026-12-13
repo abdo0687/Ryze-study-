@@ -14,6 +14,7 @@ import {
   type StudySession,
   type StudyUnit,
 } from '../scheduler'
+import { keepLiveMistakes, type Mistake } from '../quiz/mistakes'
 
 /** Everything the app keeps in the browser. */
 export interface PlannerState {
@@ -24,6 +25,8 @@ export interface PlannerState {
   sessions: StudySession[]
   /** Work that did not fit before its exam in the current plan. */
   unscheduled: StudyUnit[]
+  /** Quiz questions answered wrong, to practise before each exam. */
+  mistakes: Mistake[]
 }
 
 export type Moment = PlannerInput['from']
@@ -36,6 +39,7 @@ export const emptyState = (): PlannerState => ({
   settings: { ...DEFAULT_SETTINGS },
   sessions: [],
   unscheduled: [],
+  mistakes: [],
 })
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
@@ -59,6 +63,7 @@ export function loadState(raw: string | null): PlannerState {
     settings: { ...DEFAULT_SETTINGS, ...(isObject(data.settings) ? data.settings : {}) },
     sessions: listOr<StudySession>(data.sessions),
     unscheduled: listOr<StudyUnit>(data.unscheduled),
+    mistakes: listOr<Mistake>(data.mistakes),
   }
 }
 
@@ -81,7 +86,7 @@ export function withPlan(state: PlannerState, now: Moment): PlannerState {
     from: now,
   }
   const { sessions, unscheduled } = replan(input, state.sessions)
-  return { ...state, sessions, unscheduled }
+  return { ...state, sessions, unscheduled, mistakes: keepLiveMistakes(state.mistakes ?? [], state.exams, now) }
 }
 
 /** Mark one session done or missed, then replan the rest. */

@@ -145,3 +145,19 @@ describe('planChanges', () => {
     expect(planChanges(before, after).find((c) => c.topicId === 't1')).toBeUndefined()
   })
 })
+
+describe('mistake deck in the saved state', () => {
+  const wrong = { id: 'm1', examId: 'A', topicId: 't1', topic: 'Bonding', question: 'Q?', options: ['a', 'b'], answer: 0, explain: '', missedOn: '2026-12-13' }
+
+  it('reads an older save without a deck as an empty deck, and keeps a saved deck', () => {
+    const { mistakes: _, ...old } = emptyState()
+    expect(loadState(JSON.stringify(old)).mistakes).toEqual([])
+    const state = withPlan({ ...emptyState(), exams: [exam], mistakes: [wrong] }, now)
+    expect(loadState(saveState(state)).mistakes).toEqual([wrong])
+  })
+
+  it('drops the mistakes of an exam that was deleted or has ended', () => {
+    expect(withPlan({ ...emptyState(), exams: [], mistakes: [wrong] }, now).mistakes).toEqual([])
+    expect(withPlan({ ...emptyState(), exams: [exam], mistakes: [wrong] }, { date: '2026-12-16', minute: h(17) }).mistakes).toEqual([])
+  })
+})

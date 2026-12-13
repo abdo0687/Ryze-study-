@@ -22,18 +22,20 @@ interface Props {
   style?: CSSProperties
   /** Mark the session done, with a new confidence or `null` to keep it. Returns how the plan moved. */
   onFinish: (confidence: Confidence | null) => PlanChange[]
+  /** Questions answered wrong, to keep in the mistake deck. */
+  onMistakes?: (wrong: QuizQuestion[]) => void
   onClose: () => void
 }
 
 type Phase =
   | { kind: 'loading' }
   | { kind: 'notes'; error: string | null }
-  | { kind: 'asking'; questions: QuizQuestion[]; index: number; picked: number | null; correct: number }
+  | { kind: 'asking'; questions: QuizQuestion[]; index: number; picked: number | null; correct: number; wrong: QuizQuestion[] }
   | { kind: 'rating'; reason: string | null }
   | { kind: 'result'; correct: number | null; total: number; after: Confidence; changes: PlanChange[] }
 
 /** End-of-session check: a short AI quiz, or a self-rating when the AI can't help. */
-export function QuizPanel({ course, topic, confidence, style, onFinish, onClose }: Props) {
+export function QuizPanel({ course, topic, confidence, style, onFinish, onMistakes, onClose }: Props) {
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' })
   // Notes this student gave for this topic before, kept only in this browser.
   const [source, setSource] = useState<NotesSource | null>(() => {
@@ -54,7 +56,7 @@ export function QuizPanel({ course, topic, confidence, style, onFinish, onClose 
         })
       : requestQuiz(course, topic)
     run
-      .then((questions) => live && setPhase({ kind: 'asking', questions, index: 0, picked: null, correct: 0 }))
+      .then((questions) => live && setPhase({ kind: 'asking', questions, index: 0, picked: null, correct: 0, wrong: [] }))
       .catch((e: unknown) => {
         if (!live) return
         const message = e instanceof Error ? e.message : null
@@ -136,19 +138,24 @@ export function QuizPanel({ course, topic, confidence, style, onFinish, onClose 
         {phase.kind === 'asking' && (
           <Question
             topic={topic}
-            phase={phase}
-            onPick={(i) =>
+            questions={phase.questions}
+            index={phase.index}
+            picked={phase.picked}
+            onPick={(i) => {
+              const q = phase.questions[phase.index]
               setPhase({
                 ...phase,
                 picked: i,
-                correct: phase.correct + (i === phase.questions[phase.index].answer ? 1 : 0),
+                correct: phase.correct + (i === q.answer ? 1 : 0),
+                wrong: i === q.answer ? phase.wrong : [...phase.wrong, q],
               })
-            }
+            }}
             onNext={() => {
               const total = phase.questions.length
               if (phase.index + 1 < total) {
                 setPhase({ ...phase, index: phase.index + 1, picked: null })
               } else {
+                if (phase.wrong.length > 0) onMistakes?.(phase.wrong)
                 finish(confidenceAfterQuiz(before, phase.correct, total), phase.correct, total)
               }
             }}
@@ -175,17 +182,23 @@ export function QuizPanel({ course, topic, confidence, style, onFinish, onClose 
   )
 }
 
-function Question({
+/** One multiple-choice question with its answer and explanation once picked. */
+export function Question({
   topic,
-  phase,
+  questions,
+  index,
+  picked,
   onPick,
   onNext,
 }: {
   topic: string
-  phase: Extract<Phase, { kind: 'asking' }>
+  questions: QuizQuestion[]
+  index: number
+  picked: number | null
   onPick: (i: number) => void
   onNext: () => void
 }) {
+  const phase = { questions, index, picked }
   const q = phase.questions[phase.index]
   const answered = phase.picked !== null
   const last = phase.index + 1 === phase.questions.length

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Commitment, Confidence, CutSuggestion, Exam, Settings } from '../scheduler'
+import { addMistakes, afterReview } from '../quiz/mistakes'
+import type { QuizQuestion } from '../quiz/quiz'
 import { demoState } from './demo'
 import {
   applyCut,
@@ -79,6 +81,12 @@ export function usePlanner() {
       setState(after)
       return planChanges(state, after)
     },
+    /** Keep the questions a quiz got wrong, to practise before the exam. */
+    addMistakes: (from: { examId: string; topicId: string | null; topic: string }, wrong: QuizQuestion[]) =>
+      setState((s) => ({ ...s, mistakes: addMistakes(s.mistakes, { ...from, today: now().date }, wrong) })),
+    /** After a mistake review: what was answered right leaves the deck. */
+    reviewedMistakes: (results: { id: string; right: boolean }[]) =>
+      setState((s) => ({ ...s, mistakes: afterReview(s.mistakes, results) })),
     acceptCut: (cut: CutSuggestion) => setState((s) => applyCut(s, cut, now())),
     replanNow: () => update((s) => s),
     loadDemo: () => setState(() => withPlan(demoState(new Date()), now())),

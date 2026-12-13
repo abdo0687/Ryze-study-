@@ -348,4 +348,38 @@ export const TR: Record<string, string> = {
   'Stop for now': 'Şimdilik dur',
   'Practise 1 mistake': '1 hatayı çalış',
   'Practise {n} mistakes': '{n} hatayı çalış',
+
+  // Demo week
+  'Systems Analysis': 'Sistem Analizi',
+  Classes: 'Dersler',
+  'Atomic structure': 'Atom yapısı',
+  'Chemical bonding': 'Kimyasal bağlar',
+  Stoichiometry: 'Stokiyometri',
+  'Gas laws': 'Gaz yasaları',
+  Thermochemistry: 'Termokimya',
+  Nomenclature: 'Adlandırma',
+  'Requirements gathering': 'Gereksinim toplama',
+  'Use case modelling': 'Kullanım durumu modelleme',
+  'Data flow diagrams': 'Veri akış diyagramları',
+  'Feasibility study': 'Fizibilite çalışması',
+  'ER diagrams': 'Varlık ilişki diyagramları',
+  'Which bond forms when two atoms share a pair of electrons?': 'İki atom bir elektron çiftini paylaştığında hangi bağ oluşur?',
+  'Ionic bond': 'İyonik bağ',
+  'Covalent bond': 'Kovalent bağ',
+  'Metallic bond': 'Metalik bağ',
+  'Shared electron pairs make a covalent bond. An ionic bond forms when electrons move from one atom to another.':
+    'Paylaşılan elektron çiftleri kovalent bağ oluşturur. İyonik bağ, elektronlar bir atomdan diğerine geçtiğinde oluşur.',
+  'A gas is kept at the same temperature and its pressure doubles. What happens to its volume?':
+    'Bir gaz aynı sıcaklıkta tutuluyor ve basıncı iki katına çıkıyor. Hacmine ne olur?',
+  'It doubles': 'İki katına çıkar',
+  'It halves': 'Yarıya iner',
+  'It stays the same': 'Aynı kalır',
+  "Boyle's law: at a fixed temperature, pressure times volume stays the same.":
+    'Boyle yasası: sabit sıcaklıkta basınç ile hacmin çarpımı aynı kalır.',
+  'What does a negative ΔH tell you about a reaction?': 'Negatif ΔH bir tepkime hakkında ne söyler?',
+  'It gives off heat': 'Isı verir',
+  'It takes in heat': 'Isı alır',
+  'It is fast': 'Hızlıdır',
+  'A negative ΔH means the reaction is exothermic: it gives heat to its surroundings.':
+    'Negatif ΔH tepkimenin ekzotermik olduğunu, yani çevresine ısı verdiğini gösterir.',
 }

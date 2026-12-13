@@ -2304,7 +2304,15 @@ button.danger-solid {
 }
 
 .info .back {
-  margin-bottom: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.info p + p {
+  margin-top: 0.75rem;
+}
+
+.info h2 + p {
+  margin-top: 0.5rem;
 }
 
 .info h3 {

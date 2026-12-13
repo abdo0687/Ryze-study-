@@ -9,6 +9,7 @@ import { LoadChart } from './LoadChart'
 import { PlanView } from './PlanView'
 import { QuizResult, SelfRating } from './QuizPanel'
 import { FocusPanel } from './FocusPanel'
+import { ComparePanel } from './FriendsPanel'
 import { NotesForm } from './QuizPanel'
 import { ReminderToggle } from './ReminderToggle'
 import { SnapReview } from './SnapImport'
@@ -210,5 +211,24 @@ describe('focus panel', () => {
     expect(html).toContain('Gas laws')
     expect(html).toContain('Pause')
     expect(html).toContain('Stop timer')
+  })
+})
+
+describe('compare with a friend', () => {
+  it('shows both readiness bars for a shared exam and offers to add a missing one', () => {
+    const mine = { v: 1 as const, name: '', exams: [{ course: 'General Chemistry', date: '2026-12-15', startMin: 1110, durationMin: 90, readiness: 40, topics: [] }] }
+    const theirs = {
+      v: 1 as const,
+      name: 'Ali',
+      exams: [
+        { course: 'General Chemistry', date: '2026-12-15', startMin: 1110, durationMin: 90, readiness: 65, topics: [] },
+        { course: 'Calculus I', date: '2026-12-21', startMin: 780, durationMin: 120, readiness: 20, topics: [{ name: 'Limits', baseMinutes: 60 }] },
+      ],
+    }
+    const html = renderToStaticMarkup(<ComparePanel mine={mine} theirs={theirs} onAdd={noop} onShareBack={noop} onClose={noop} />)
+    expect(html).toContain('Ali and you')
+    expect(html).toContain('40% ready')
+    expect(html).toContain('65% ready')
+    expect(html).toContain('Add this exam to my plan')
   })
 })

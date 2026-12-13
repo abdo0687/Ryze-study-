@@ -2,6 +2,7 @@ import { useEffect, useState, type CSSProperties } from 'react'
 import { planToIcs } from './export/ics'
 import { useFocusTimer } from './focus/useFocusTimer'
 import { useReminders } from './notify/useReminders'
+import { makeShareCard, readShareFromHash, sharedExamToExam, type ShareCard } from './share/share'
 import { useInstallPrompt } from './pwa'
 import { capacityCheck } from './scheduler'
 import { momentOf } from './state/planner'
@@ -9,8 +10,10 @@ import { usePlanner } from './state/usePlanner'
 import { ExamCountdown } from './ui/ExamCountdown'
 import { ExamsView } from './ui/ExamsView'
 import { FocusPanel } from './ui/FocusPanel'
+import { ComparePanel, SharePanel } from './ui/FriendsPanel'
 import { LoadChart } from './ui/LoadChart'
 import { courseColor } from './ui/colors'
+import { newId } from './ui/format'
 import { PlanView } from './ui/PlanView'
 import { QuizPanel } from './ui/QuizPanel'
 import { ReminderToggle } from './ui/ReminderToggle'
@@ -45,6 +48,14 @@ function App() {
     else planner.mark(id, 'done')
   }
   const focus = useFocusTimer(finishSession)
+  const [sharing, setSharing] = useState(false)
+  // A friend's link puts their card after the #, which never reaches a server.
+  const [friend, setFriend] = useState<ShareCard | null>(() => readShareFromHash(window.location.hash))
+  const closeFriend = () => {
+    setFriend(null)
+    window.history.replaceState(null, '', window.location.pathname)
+  }
+  const myCard = (name: string) => makeShareCard(name, state.exams, state.sessions, now.date)
   const focusSession = focus.timer ? state.sessions.find((x) => x.id === focus.timer?.sessionId) : undefined
   const focusExam = state.exams.find((e) => e.id === focusSession?.examId)
   useEffect(() => {
@@ -166,6 +177,9 @@ function App() {
                   <button type="button" className="quiet small" onClick={planner.replanNow}>
                     Replan from now
                   </button>
+                  <button type="button" className="quiet small" onClick={() => setSharing(true)}>
+                    Compare with a friend
+                  </button>
                   <ReminderToggle status={reminders.status} onTurnOn={() => void reminders.turnOn()} onTurnOff={reminders.turnOff} />
                   {install && (
                     <button type="button" className="quiet small" onClick={install}>
@@ -223,6 +237,19 @@ function App() {
           </span>
         )}
       </footer>
+      {sharing && <SharePanel makeCard={myCard} onClose={() => setSharing(false)} />}
+      {friend && !sharing && (
+        <ComparePanel
+          mine={myCard('')}
+          theirs={friend}
+          onAdd={(e) => planner.addMany({ exams: [sharedExamToExam(e, newId)], commitments: [] })}
+          onShareBack={() => {
+            closeFriend()
+            setSharing(true)
+          }}
+          onClose={closeFriend}
+        />
+      )}
       {quiz && (
         <QuizPanel
           key={quiz.session.id}

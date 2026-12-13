@@ -6,6 +6,7 @@ import { withPlan } from '../state/planner'
 import { ExamsView } from './ExamsView'
 import { LoadChart } from './LoadChart'
 import { PlanView } from './PlanView'
+import { QuizResult, SelfRating } from './QuizPanel'
 import { WeekView } from './WeekView'
 
 const now = { date: '2026-12-13', minute: 17 * 60 }
@@ -37,7 +38,7 @@ describe('screens with the demo week', () => {
       <PlanView exams={state.exams} sessions={state.sessions} unscheduled={state.unscheduled} today={now.date} minute={now.minute} onMark={noop} />,
     )
     expect(html).toMatch(/Up next|Studying now/)
-    expect(html).toContain('Mark done')
+    expect(html).toMatch(/Done, quiz me|Mark done/)
     expect(html).toContain('move it')
     expect(html).toContain('strip-day')
     expect(html).toContain('<h3>Today</h3>')
@@ -60,5 +61,53 @@ describe('screens with the demo week', () => {
         <WeekView settings={state.settings} commitments={state.commitments} today={now.date} onSettings={noop} onSaveCommitment={noop} onRemoveCommitment={noop} />,
       ),
     ).toContain('Classes')
+  })
+})
+
+describe('quiz screens', () => {
+  it('offers a quiz when the next session teaches a topic', () => {
+    const learn = state.sessions.filter((s) => s.kind === 'learn' && s.status === 'planned')
+    const html = renderToStaticMarkup(
+      <PlanView exams={state.exams} sessions={learn} unscheduled={[]} today={now.date} minute={now.minute} onMark={noop} onQuiz={noop} />,
+    )
+    expect(html).toContain('Done, quiz me')
+    expect(html).toContain('move it')
+  })
+
+  it('result shows the score, the confidence change and how the plan moved', () => {
+    const html = renderToStaticMarkup(
+      <QuizResult
+        topic="Hess's law"
+        correct={3}
+        total={4}
+        before={2}
+        after={3}
+        changes={[
+          { examId: 'a', topicId: 't1', name: "Hess's law", deltaMin: -25 },
+          { examId: 'a', topicId: 't2', name: 'Gas laws', deltaMin: 25 },
+        ]}
+        onClose={noop}
+      />,
+    )
+    expect(html).toContain('3 of 4 right')
+    expect(html).toContain('from 2 to 3 out of 5')
+    expect(html).toContain('25 min less')
+    expect(html).toContain('25 min more')
+    expect(html).toContain('Back to my plan')
+  })
+
+  it('result says when the plan stays the same and leaves out a score after a self-rating', () => {
+    const html = renderToStaticMarkup(
+      <QuizResult topic="Gas laws" correct={null} total={0} before={3} after={3} changes={[]} onClose={noop} />,
+    )
+    expect(html).not.toContain('right')
+    expect(html).toContain('Your plan stays the same')
+  })
+
+  it('self-rating offers five levels and a plain done', () => {
+    const html = renderToStaticMarkup(<SelfRating topic="Gas laws" onRate={noop} onSkip={noop} />)
+    expect(html).toContain('How sure do you feel about Gas laws now?')
+    expect(html.match(/class="rate"/g)?.length).toBe(5)
+    expect(html).toContain('Skip, just mark done')
   })
 })

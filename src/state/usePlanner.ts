@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { Commitment, CutSuggestion, Exam, Settings } from '../scheduler'
+import type { Commitment, Confidence, CutSuggestion, Exam, Settings } from '../scheduler'
 import { demoState } from './demo'
 import {
   applyCut,
   emptyState,
+  finishSession,
   loadState,
   markSession,
   momentOf,
+  planChanges,
   saveState,
   STORAGE_KEY,
   withPlan,
+  type PlanChange,
   type PlannerState,
 } from './planner'
 
@@ -67,6 +70,12 @@ export function usePlanner() {
     saveSettings: (settings: Settings) => update((s) => ({ ...s, settings })),
     mark: (id: string, status: 'done' | 'missed') =>
       setState((s) => markSession(s, id, status, now())),
+    /** Mark a session done after a quiz or self-rating; returns how the rest of the plan moved. */
+    finish: (id: string, confidence: Confidence | null): PlanChange[] => {
+      const after = finishSession(state, id, confidence, now())
+      setState(after)
+      return planChanges(state, after)
+    },
     acceptCut: (cut: CutSuggestion) => setState((s) => applyCut(s, cut, now())),
     replanNow: () => update((s) => s),
     loadDemo: () => setState(() => withPlan(demoState(new Date()), now())),

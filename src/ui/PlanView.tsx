@@ -11,13 +11,15 @@ interface Props {
   today: ISODate
   minute?: MinuteOfDay
   onMark: (id: string, status: 'done' | 'missed') => void
+  /** Finish a learn session with a quick check. Without it, Done just marks it done. */
+  onQuiz?: (id: string) => void
 }
 
 const weekdayShort = (d: ISODate) => dayLabel(d).split(' ')[0]
 const dayNumber = (d: ISODate) => Number(d.slice(8, 10))
 
 /** The plan: what to do now, the week at a glance, and one day in detail. */
-export function PlanView({ exams, sessions, unscheduled, today, minute = 0, onMark }: Props) {
+export function PlanView({ exams, sessions, unscheduled, today, minute = 0, onMark, onQuiz }: Props) {
   const [picked, setPicked] = useState<ISODate | null>(null)
   const examOf = (id: string) => exams.find((e) => e.id === id)
   const topicOf = (examId: string, topicId: string | null) =>
@@ -42,7 +44,7 @@ export function PlanView({ exams, sessions, unscheduled, today, minute = 0, onMa
       <h2 id="plan-title" className="sr-only">
         Your plan
       </h2>
-      <NextCard next={next} topicOf={topicOf} examOf={examOf} color={color} today={today} onMark={onMark} />
+      <NextCard next={next} topicOf={topicOf} examOf={examOf} color={color} today={today} onMark={onMark} onQuiz={onQuiz} />
 
       {loads.length > 0 && (
         <div className="strip" role="group" aria-label="Days until your last exam">
@@ -130,9 +132,10 @@ interface NextProps {
   examOf: (id: string) => Exam | undefined
   color: (examId: string) => CSSProperties
   onMark: (id: string, status: 'done' | 'missed') => void
+  onQuiz?: (id: string) => void
 }
 
-function NextCard({ next, today, topicOf, examOf, color, onMark }: NextProps) {
+function NextCard({ next, today, topicOf, examOf, color, onMark, onQuiz }: NextProps) {
   if (!next) {
     return (
       <div className="next is-clear">
@@ -155,9 +158,15 @@ function NextCard({ next, today, topicOf, examOf, color, onMark }: NextProps) {
         {when}, {s.kind === 'review' ? 'every topic' : course}
       </p>
       <div className="next-actions">
-        <button type="button" onClick={() => onMark(s.id, 'done')}>
-          {state === 'overdue' ? 'Yes, done' : 'Mark done'}
-        </button>
+        {onQuiz && s.kind === 'learn' ? (
+          <button type="button" onClick={() => onQuiz(s.id)}>
+            Done, quiz me
+          </button>
+        ) : (
+          <button type="button" onClick={() => onMark(s.id, 'done')}>
+            {state === 'overdue' ? 'Yes, done' : 'Mark done'}
+          </button>
+        )}
         <button type="button" className="quiet" onClick={() => onMark(s.id, 'missed')}>
           {state === 'upcoming' ? "Can't make it, move it" : 'Missed it, move it'}
         </button>

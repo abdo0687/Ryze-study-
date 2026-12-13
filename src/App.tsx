@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { capacityCheck } from './scheduler'
 import { momentOf } from './state/planner'
 import { usePlanner } from './state/usePlanner'
 import { ExamsView } from './ui/ExamsView'
 import { LoadChart } from './ui/LoadChart'
+import { courseColor } from './ui/colors'
 import { PlanView } from './ui/PlanView'
+import { QuizPanel } from './ui/QuizPanel'
 import { WeekView } from './ui/WeekView'
 
 type Tab = 'plan' | 'exams' | 'week'
@@ -19,11 +21,18 @@ function App() {
   const { state } = planner
   const [tab, setTab] = useState<Tab>('plan')
   const [now, setNow] = useState(() => momentOf(new Date()))
+  const [quizFor, setQuizFor] = useState<string | null>(null)
   useEffect(() => {
     const tick = window.setInterval(() => setNow(momentOf(new Date())), 60_000)
     return () => window.clearInterval(tick)
   }, [])
   const checks = capacityCheck({ ...state, from: now })
+  const quiz = (() => {
+    const session = state.sessions.find((x) => x.id === quizFor)
+    const exam = state.exams.find((e) => e.id === session?.examId)
+    const topic = exam?.topics.find((t) => t.id === session?.topicId)
+    return session && exam && topic ? { session, exam, topic } : null
+  })()
 
   return (
     <div className="app">
@@ -86,6 +95,7 @@ function App() {
                 today={now.date}
                 minute={now.minute}
                 onMark={planner.mark}
+                onQuiz={setQuizFor}
               />
               <aside className="plan-side">
                 <LoadChart exams={state.exams} checks={checks} today={now.date} onAcceptCut={planner.acceptCut} />
@@ -139,6 +149,17 @@ function App() {
           </span>
         )}
       </footer>
+      {quiz && (
+        <QuizPanel
+          key={quiz.session.id}
+          course={quiz.exam.course}
+          topic={quiz.topic.name}
+          confidence={quiz.topic.confidence}
+          style={{ '--course': courseColor(state.exams, quiz.exam.id) } as CSSProperties}
+          onFinish={(c) => planner.finish(quiz.session.id, c)}
+          onClose={() => setQuizFor(null)}
+        />
+      )}
     </div>
   )
 }

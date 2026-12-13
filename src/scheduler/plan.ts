@@ -33,6 +33,12 @@ export interface PlanResult {
 /** Spaced review: days before the exam each review block is placed. */
 export const REVIEW_DAYS_BEFORE = [3, 1] as const
 
+/** No piece of study is shorter than this, unless it is all that is left of it. */
+export const MIN_PIECE = 10
+
+/** Slack an exam keeps in hand for minutes lost at the edges of slots. */
+const SPARE_MARGIN = 2 * MIN_PIECE
+
 interface Slot {
   date: ISODate
   startMin: MinuteOfDay
@@ -154,6 +160,17 @@ function nextUnit(w: ExamWork, date: ISODate): StudyUnit | undefined {
 }
 
 /**
+ * How much of a piece of work to place in the room left in a slot, or 0 to
+ * skip it. No piece is shorter than MIN_PIECE unless it finishes the work,
+ * and a piece never leaves a tail shorter than MIN_PIECE for later.
+ */
+function pieceLength(minutes: number, room: number): number {
+  let length = Math.min(minutes, room)
+  if (minutes > room && minutes - room < MIN_PIECE) length = minutes - MIN_PIECE
+  return length < MIN_PIECE && length < minutes ? 0 : length
+}
+
+/**
  * Capacity left before an exam minus the work it can still hope to get done.
  * Work for nearer exams comes off the top first, so an exam that cannot fit
  * whatever happens only counts what is left over: its deficit is not allowed
@@ -188,19 +205,29 @@ export function generatePlan(input: PlannerInput, history: StudySession[] = []):
 
   slots.forEach((slot, i) => {
     // The slot goes to one exam; it only switches if that exam runs out of work.
+    // An exam that cannot spare this slot (with a little room for the odd
+    // minutes lost between pieces) gets it first, nearest exam first.
+    const length = slot.endMin - slot.startMin
+    const mustHave = (w: ExamWork) => remaining(w) > 0 && slack(work, w, i) - length < SPARE_MARGIN
     const order = work
       .filter((w) => slotBefore(slot, w.exam))
       .sort(
         (a, b) =>
-          slack(work, a, i) - slack(work, b, i) ||
+          Number(mustHave(b)) - Number(mustHave(a)) ||
+          (mustHave(a) ? byStart(a.exam, b.exam) : slack(work, a, i) - slack(work, b, i)) ||
           byStart(a.exam, b.exam) ||
           a.exam.id.localeCompare(b.exam.id),
       )
     let at = slot.startMin
     while (at < slot.endMin) {
-      const unit = order.map((w) => nextUnit(w, slot.date)).find((u) => u !== undefined)
-      if (!unit) break
-      const length = Math.min(unit.minutes, slot.endMin - at)
+      const room = slot.endMin - at
+      // The first exam in line with work that fits the room left; if none, the slot ends here.
+      const pick = order
+        .map((w) => nextUnit(w, slot.date))
+        .map((unit) => ({ unit, length: unit ? pieceLength(unit.minutes, room) : 0 }))
+        .find((p) => p.length > 0)
+      if (!pick) break
+      const { unit, length } = pick as { unit: StudyUnit; length: number }
       const last = sessions[sessions.length - 1]
       const continues =
         last !== undefined &&

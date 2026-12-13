@@ -268,6 +268,25 @@ describe('generatePlan', () => {
     }
   })
 
+  it('never cuts learning into pieces shorter than 10 minutes', () => {
+    // Topic sizes that do not line up with 50-minute sessions or the class gap.
+    const week = input(
+      [
+        exam('A', '2026-12-15', h(18, 30), [
+          topic('a1', 'A', { baseMinutes: 95, confidence: 3 }),
+          topic('a2', 'A', { baseMinutes: 65, confidence: 3 }),
+          topic('a3', 'A', { baseMinutes: 85, confidence: 3 }),
+          topic('a4', 'A', { baseMinutes: 40, confidence: 3 }),
+        ]),
+      ],
+      { commitments: [{ ...lecture, weekday: 1, startMin: h(9), endMin: h(12, 50) }], from: { date: '2026-12-13', minute: h(16, 32) } },
+    )
+    const { sessions } = generatePlan(week)
+    const learn = sessions.filter((s) => s.kind === 'learn')
+    expect(learn.length).toBeGreaterThan(0)
+    for (const s of learn) expect(minutes(s), `${s.topicId} on ${s.date} at ${s.startMin}`).toBeGreaterThanOrEqual(10)
+  })
+
   it('merges back-to-back pieces of the same work into one session', () => {
     const { sessions } = generatePlan(busyWeek)
     for (let i = 1; i < sessions.length; i++) {

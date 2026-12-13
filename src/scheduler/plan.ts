@@ -61,9 +61,26 @@ const weakestFirst = (a: Topic, b: Topic) =>
 const slotBefore = (slot: Slot, exam: Exam) =>
   slot.date < exam.date || (slot.date === exam.date && slot.endMin <= exam.startMin)
 
-/** Every study slot from the start moment until the last exam, in time order. */
-function allSlots(input: PlannerInput, lastDate: ISODate): Slot[] {
-  const ctx: DayContext = input
+/**
+ * Every study slot from the start moment until the last exam, in time order.
+ * Time already marked done or missed stays blocked, and minutes done on a
+ * day count against that day's cap.
+ */
+function allSlots(input: PlannerInput, lastDate: ISODate, history: StudySession[]): Slot[] {
+  const ctx: DayContext = {
+    ...input,
+    commitments: [
+      ...input.commitments,
+      ...history.map((s) => ({
+        id: `history:${s.id}`,
+        kind: 'once' as const,
+        title: s.id,
+        date: s.date,
+        startMin: s.startMin,
+        endMin: s.endMin,
+      })),
+    ],
+  }
   const slots: Slot[] = []
   const days = daysBetween(input.from.date, lastDate)
   for (let i = 0; i <= days; i++) {
@@ -72,7 +89,11 @@ function allSlots(input: PlannerInput, lastDate: ISODate): Slot[] {
       fromMin: date === input.from.date ? input.from.minute : undefined,
     })
     const afterExam = input.exams.some((e) => e.date === addDays(date, -1))
-    for (const [startMin, endMin] of sessionSlots(free, input.settings, dayCap(input.settings, afterExam)))
+    const doneToday = history
+      .filter((s) => s.status === 'done' && s.date === date)
+      .reduce((sum, s) => sum + s.endMin - s.startMin, 0)
+    const cap = Math.max(0, dayCap(input.settings, afterExam) - doneToday)
+    for (const [startMin, endMin] of sessionSlots(free, input.settings, cap))
       slots.push({ date, startMin, endMin })
   }
   return slots
@@ -138,13 +159,15 @@ const slack = (w: ExamWork, i: number) => w.capLeft[i] - remaining(w)
  * Build a day-by-day plan. Each slot goes to the exam with the least slack
  * (capacity left before it minus work left for it), so a later, heavier exam
  * is not starved by a nearer one. Within an exam, the weakest topic first.
- * Minutes in `done` are not planned again.
+ * `history` holds sessions already marked done or missed: done minutes are
+ * not planned again, and the time of both stays blocked.
  */
-export function generatePlan(input: PlannerInput, done: StudySession[] = []): PlanResult {
+export function generatePlan(input: PlannerInput, history: StudySession[] = []): PlanResult {
+  const done = history.filter((s) => s.status === 'done')
   const upcoming = input.exams.filter((e) => !hasStarted(e, input.from)).sort(byStart)
   if (upcoming.length === 0) return { sessions: [], unscheduled: [] }
 
-  const slots = allSlots(input, upcoming[upcoming.length - 1].date)
+  const slots = allSlots(input, upcoming[upcoming.length - 1].date, history)
   const work = upcoming.map((e) => examWork(e, input, done, slots))
   const sessions: StudySession[] = []
 
@@ -196,4 +219,18 @@ export function generatePlan(input: PlannerInput, done: StudySession[] = []): Pl
       .map(({ examId, topicId, kind, minutes }) => ({ examId, topicId, kind, minutes })),
   )
   return { sessions, unscheduled }
+}
+
+const byTime = (a: StudySession, b: StudySession) =>
+  a.date === b.date ? a.startMin - b.startMin : a.date < b.date ? -1 : 1
+
+/**
+ * One-tap replan: keep every session marked done or missed, drop the rest of
+ * the old plan, and plan the remaining work again from `input.from`. Missed
+ * work goes back into the pool; nothing breaks the daily cap.
+ */
+export function replan(input: PlannerInput, current: StudySession[]): PlanResult {
+  const history = current.filter((s) => s.status !== 'planned')
+  const fresh = generatePlan(input, history)
+  return { sessions: [...history, ...fresh.sessions].sort(byTime), unscheduled: fresh.unscheduled }
 }

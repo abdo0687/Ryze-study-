@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { addDays } from './dates'
 import { examDemand } from './demand'
-import { generatePlan, type PlanResult } from './plan'
+import { generatePlan, replan, type PlanResult } from './plan'
 import { dayCap, freeIntervals } from './supply'
 import {
   DEFAULT_SETTINGS,
@@ -264,5 +264,66 @@ describe('generatePlan', () => {
 
   it('gives the same plan for the same input', () => {
     expect(generatePlan(busyWeek)).toEqual(generatePlan(busyWeek))
+  })
+})
+
+describe('replan', () => {
+  const oneExam = (from = { date: '2026-12-13', minute: h(8) }) =>
+    input([exam('A', '2026-12-16', h(14), [topic('t', 'A', { baseMinutes: 200 })])], { from })
+
+  const mark = (sessions: StudySession[], id: string, status: 'done' | 'missed') =>
+    sessions.map((s) => (s.id === id ? { ...s, status } : s))
+
+  it('changes nothing when nothing was marked', () => {
+    const plan = generatePlan(busyWeek)
+    expect(replan(busyWeek, plan.sessions)).toEqual(plan)
+  })
+
+  it('keeps done sessions and plans only the rest', () => {
+    const plan = generatePlan(oneExam())
+    const first = plan.sessions[0]
+    const after = replan(oneExam({ date: first.date, minute: first.endMin }), mark(plan.sessions, first.id, 'done'))
+    expect(after.sessions[0]).toEqual({ ...first, status: 'done' })
+    const learnPlanned = total(after.sessions.filter((s) => s.status === 'planned' && s.kind === 'learn'))
+    expect(learnPlanned).toBe(200 - minutes(first))
+  })
+
+  it('moves the work of a missed session later', () => {
+    const plan = generatePlan(oneExam())
+    const first = plan.sessions[0]
+    const after = replan(oneExam({ date: first.date, minute: first.endMin }), mark(plan.sessions, first.id, 'missed'))
+    expect(after.sessions[0]).toEqual({ ...first, status: 'missed' })
+    const learnPlanned = total(after.sessions.filter((s) => s.status === 'planned' && s.kind === 'learn'))
+    expect(learnPlanned).toBe(200)
+    expect(after.unscheduled).toEqual([])
+  })
+
+  it('does not reuse the slot of an upcoming session marked missed', () => {
+    const plan = generatePlan(oneExam())
+    const third = plan.sessions[2]
+    const after = replan(oneExam(), mark(plan.sessions, third.id, 'missed'))
+    const clash = after.sessions.filter(
+      (s) => s.status === 'planned' && s.date === third.date && s.startMin < third.endMin && s.endMin > third.startMin,
+    )
+    expect(clash).toEqual([])
+  })
+
+  it('counts study already done today against today\'s cap', () => {
+    const plan = generatePlan(busyWeek)
+    const today = plan.sessions.filter((s) => s.date === '2026-12-13')
+    let marked = plan.sessions
+    for (const s of today.slice(0, 2)) marked = mark(marked, s.id, 'done')
+    const after = replan({ ...busyWeek, from: { date: '2026-12-13', minute: today[1].endMin } }, marked)
+    const usedToday = total(after.sessions.filter((s) => s.date === '2026-12-13' && s.status !== 'missed'))
+    expect(usedToday).toBeLessThanOrEqual(settings.dailyCapMin)
+  })
+
+  it('plans only review once every topic of an exam is done', () => {
+    const plan = generatePlan(oneExam())
+    const learned = plan.sessions.map((s) => (s.kind === 'learn' ? { ...s, status: 'done' as const } : s))
+    const after = replan(oneExam({ date: '2026-12-14', minute: h(8) }), learned)
+    const planned = after.sessions.filter((s) => s.status === 'planned')
+    expect(planned.length).toBeGreaterThan(0)
+    expect(planned.every((s) => s.kind === 'review')).toBe(true)
   })
 })

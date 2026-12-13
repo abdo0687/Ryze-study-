@@ -73,7 +73,7 @@ When an exam is overloaded, rank the topics of exams 1..k by priority = weight x
 
 ### Build status (13 Dec)
 
-Steps 1 to 5 are built and tested (`demand.ts`, `supply.ts`, `capacity.ts`, `plan.ts`). Step 6 is next.
+Steps 1 to 6 are built and tested (`demand.ts`, `supply.ts`, `capacity.ts`, `plan.ts`).
 
 ### 5. Plan generation
 
@@ -85,7 +85,7 @@ Steps 1 to 5 are built and tested (`demand.ts`, `supply.ts`, `capacity.ts`, `pla
 
 ### 6. Replan
 
-Replan = keep done sessions, return missed sessions' minutes to the pool, and rerun plan generation from now. Deterministic, so the plan only moves where it has to.
+Replan = keep done and missed sessions as history, return missed minutes to the pool, and rerun plan generation from now. The time of marked sessions stays blocked (a missed slot is not reused), and minutes done today count against today's cap. Deterministic, so the plan only moves where it has to.
 
 ## Left to the builder
 

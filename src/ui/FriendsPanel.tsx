@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { t } from '../i18n/i18n'
 import { compareCards, shareLink, type ShareCard, type SharedExam } from '../share/share'
 import { dayLabel } from './format'
 
@@ -11,7 +12,7 @@ export function SharePanel({ makeCard, onClose }: { makeCard: (name: string) => 
     const url = link()
     if (navigator.share) {
       try {
-        await navigator.share({ title: 'Compare our exam prep on Crunchless', url })
+        await navigator.share({ title: t('Compare our exam prep on Crunchless'), url })
         return
       } catch {
         // Closed the share sheet: fall back to copying.
@@ -19,7 +20,7 @@ export function SharePanel({ makeCard, onClose }: { makeCard: (name: string) => 
     }
     try {
       await navigator.clipboard.writeText(url)
-      setCopied('Link copied. Paste it to a classmate.')
+      setCopied(t('Link copied. Paste it to a classmate.'))
     } catch {
       setCopied(url)
     }
@@ -28,14 +29,14 @@ export function SharePanel({ makeCard, onClose }: { makeCard: (name: string) => 
     <div className="quiz-backdrop">
       <div className="quiz" role="dialog" aria-modal="true" aria-labelledby="share-title">
         <h2 id="share-title" tabIndex={-1}>
-          Compare with a friend
+          {t('Compare with a friend')}
         </h2>
-        <p>Send a link to a classmate. When they open it, they see your exams and how ready you are next to theirs, and can add an exam they don't have yet.</p>
+        <p>{t('Send a link to a classmate. When they open it, they see your exams and how ready you are next to theirs, and can add an exam they don\'t have yet.')}</p>
         <label className="notes-field">
-          <span>Your name in the link (optional)</span>
-          <input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} placeholder="A classmate" />
+          <span>{t('Your name in the link (optional)')}</span>
+          <input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} placeholder={t('A classmate')} />
         </label>
-        <p className="fine">The link itself holds your exam names, dates, topics and readiness. Nothing is uploaded, and there's no account.</p>
+        <p className="fine">{t('The link itself holds your exam names, dates, topics and readiness. Nothing is uploaded, and there\'s no account.')}</p>
         {copied && (
           <p className="share-copied" role="status">
             {copied}
@@ -43,10 +44,10 @@ export function SharePanel({ makeCard, onClose }: { makeCard: (name: string) => 
         )}
         <div className="form-actions">
           <button type="button" onClick={() => void send()}>
-            Share my link
+            {t('Share my link')}
           </button>
           <button type="button" className="quiet" onClick={onClose}>
-            Close
+            {t('Close')}
           </button>
         </div>
       </div>
@@ -54,7 +55,7 @@ export function SharePanel({ makeCard, onClose }: { makeCard: (name: string) => 
   )
 }
 
-const pct = (n: number | null) => (n === null ? 'not in the plan' : `${n}% ready`)
+const pct = (n: number | null) => (n === null ? t('not in the plan') : t('{n}% ready', { n }))
 
 /** A friend's link, opened: their exams beside mine. */
 export function ComparePanel({
@@ -71,16 +72,16 @@ export function ComparePanel({
   onClose: () => void
 }) {
   const [added, setAdded] = useState<Set<string>>(new Set())
-  const who = theirs.name || 'Your friend'
+  const who = theirs.name || t('Your friend')
   const rows = compareCards(mine, theirs)
   return (
     <div className="quiz-backdrop">
       <div className="quiz compare" role="dialog" aria-modal="true" aria-labelledby="compare-title">
         <h2 id="compare-title" tabIndex={-1}>
-          {who} and you
+          {t('{who} and you', { who })}
         </h2>
         {rows.length === 0 ? (
-          <p>No upcoming exams in this link.</p>
+          <p>{t('No upcoming exams in this link.')}</p>
         ) : (
           <ul className="compare-rows">
             {rows.map((r) => {
@@ -91,7 +92,7 @@ export function ComparePanel({
                     <strong>{r.course}</strong> <span>{dayLabel(r.date)}</span>
                   </p>
                   <div className="compare-bars">
-                    <span className="compare-who">You</span>
+                    <span className="compare-who">{t('You')}</span>
                     <span className="compare-bar" aria-hidden="true">
                       <span style={{ width: `${r.mine ?? 0}%` }} />
                     </span>
@@ -104,7 +105,7 @@ export function ComparePanel({
                   </div>
                   {r.theirsExam &&
                     (added.has(key) ? (
-                      <p className="fine">Added to your exams with {r.theirsExam.topics.length} topics. Say how sure you feel on each.</p>
+                      <p className="fine">{t('Added to your exams with {n} topics. Say how sure you feel on each.', { n: r.theirsExam.topics.length })}</p>
                     ) : (
                       <button
                         type="button"
@@ -114,7 +115,7 @@ export function ComparePanel({
                           setAdded(new Set(added).add(key))
                         }}
                       >
-                        Add this exam to my plan
+                        {t('Add this exam to my plan')}
                       </button>
                     ))}
                 </li>
@@ -124,10 +125,10 @@ export function ComparePanel({
         )}
         <div className="form-actions">
           <button type="button" onClick={onShareBack}>
-            Send my link back
+            {t('Send my link back')}
           </button>
           <button type="button" className="quiet" onClick={onClose}>
-            Close
+            {t('Close')}
           </button>
         </div>
       </div>

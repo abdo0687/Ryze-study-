@@ -1,3 +1,4 @@
+import { t } from '../i18n/i18n'
 import type { Exam, ISODate, MinuteOfDay, WeeklyCommitment } from '../scheduler'
 
 /** An exam as read from a photo or PDF, before the student checks it. */
@@ -129,14 +130,14 @@ export async function requestSnap(upload: SnapUpload, today: ISODate, fetchFn: F
       body: JSON.stringify({ ...upload, today }),
     })
   } catch {
-    throw new Error(FAILED)
+    throw new Error(t(FAILED))
   }
-  if (res.status === 413) throw new Error('That file is too large. Try a photo of one page, or a smaller PDF.')
-  if (!res.ok) throw new Error(FAILED)
+  if (res.status === 413) throw new Error(t('That file is too large. Try a photo of one page, or a smaller PDF.'))
+  if (!res.ok) throw new Error(t(FAILED))
   const body = (await res.json().catch(() => null)) as { response?: unknown } | null
   const result = parseSnap(body?.response, today)
   if (result.exams.length === 0 && result.classes.length === 0)
-    throw new Error("I couldn't find exam dates or classes in that file. Try a clearer photo of the schedule.")
+    throw new Error(t("I couldn't find exam dates or classes in that file. Try a clearer photo of the schedule."))
   return result
 }
 

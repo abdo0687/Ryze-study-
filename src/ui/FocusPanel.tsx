@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import { t } from '../i18n/i18n'
 import { countdown, timeLeft, type FocusTimer } from '../focus/timer'
 
 interface Props {
@@ -19,9 +20,9 @@ export function FocusPanel({ timer, now, course, topic, style, onPause, onResume
   const paused = timer.endsAt === null
   const share = timer.totalMs > 0 ? 1 - left / timer.totalMs : 0
   return (
-    <section className="focus" aria-label="Focus timer" style={{ ...style, '--done': share } as CSSProperties}>
+    <section className="focus" aria-label={t('Focus timer')} style={{ ...style, '--done': share } as CSSProperties}>
       <div className="focus-text">
-        <p className="focus-kicker">{paused ? 'Paused' : 'Focusing on'}</p>
+        <p className="focus-kicker">{paused ? t('Paused') : t('Focusing on')}</p>
         <p className="focus-topic">{topic}</p>
         <p className="focus-course">{course}</p>
       </div>
@@ -34,21 +35,21 @@ export function FocusPanel({ timer, now, course, topic, style, onPause, onResume
       <div className="focus-actions">
         {paused ? (
           <button type="button" className="small" onClick={onResume}>
-            Resume
+            {t('Resume')}
           </button>
         ) : (
           <button type="button" className="small" onClick={onPause}>
-            Pause
+            {t('Pause')}
           </button>
         )}
         <button type="button" className="quiet small" onClick={onFinishEarly}>
-          I'm done
+          {t('I\'m done')}
         </button>
         <button type="button" className="quiet small" onClick={onStop}>
-          Stop timer
+          {t('Stop timer')}
         </button>
       </div>
-      <p className="fine">When the time is up, the session counts as done and the quick check opens. Breaks in the plan are inside this time.</p>
+      <p className="fine">{t('When the time is up, the session counts as done and the quick check opens. Breaks in the plan are inside this time.')}</p>
     </section>
   )
 }

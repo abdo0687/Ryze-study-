@@ -1,3 +1,4 @@
+import { t } from '../i18n/i18n'
 import type { Exam, ISODate, MinuteOfDay, SessionKind, SessionStatus, StudySession } from '../scheduler'
 import { addDays, daysBetween } from '../scheduler/dates'
 import { duration } from './format'
@@ -89,13 +90,13 @@ export function dayLoads(sessions: StudySession[], from: ISODate, to: ISODate): 
 /** How long until a start: "in 25 min", "in 2 h 15 min", "tomorrow", "in 3 days", or "now". */
 export function startsIn(date: ISODate, startMin: MinuteOfDay, now: { date: ISODate; minute: MinuteOfDay }): string {
   const days = daysBetween(now.date, date)
-  if (days > 1) return `in ${days} days`
-  if (days === 1) return 'tomorrow'
+  if (days > 1) return t('in {n} days', { n: days })
+  if (days === 1) return t('tomorrow')
   const min = startMin - now.minute
-  return min <= 0 ? 'now' : `in ${duration(min)}`
+  return min <= 0 ? t('now') : t('in {time}', { time: duration(min) })
 }
 
-const dayWord = (n: number) => (n <= 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`)
+const dayWord = (n: number) => (n <= 0 ? t('today') : n === 1 ? t('tomorrow') : t('in {n} days', { n }))
 
 /** One line for the top of the plan: the nearest exam, and how many more fall in the next seven days. */
 export function examHeadline(exams: Exam[], today: ISODate): string {
@@ -103,9 +104,12 @@ export function examHeadline(exams: Exam[], today: ISODate): string {
     .filter((e) => e.date >= today)
     .sort((a, b) => a.date.localeCompare(b.date) || a.startMin - b.startMin)
   const first = coming[0]
-  if (!first) return 'No exams coming up.'
+  if (!first) return t('No exams coming up.')
   const more = coming.slice(1).filter((e) => daysBetween(today, e.date) < 7).length
-  return `${first.course} exam ${dayWord(daysBetween(today, first.date))}${more > 0 ? `, and ${more} more this week` : ''}.`
+  const when = dayWord(daysBetween(today, first.date))
+  return more > 0
+    ? t('{course} exam {when}, and {n} more this week.', { course: first.course, when, n: more })
+    : t('{course} exam {when}.', { course: first.course, when })
 }
 
 /** The next days after `today` that have study planned, with their blocks; missed sessions left out. */

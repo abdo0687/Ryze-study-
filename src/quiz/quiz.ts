@@ -1,3 +1,4 @@
+import { t } from '../i18n/i18n'
 import type { Confidence } from '../scheduler'
 
 /** One multiple-choice question, as shown to the student. */
@@ -83,12 +84,12 @@ export async function requestQuiz(course: string, topic: string, fetchFn: Fetch 
       body: JSON.stringify({ course: course.trim(), topic: topic.trim() }),
     })
   } catch {
-    throw new Error(FAILED)
+    throw new Error(t(FAILED))
   }
-  if (!res.ok) throw new Error(FAILED)
+  if (!res.ok) throw new Error(t(FAILED))
   const body = (await res.json().catch(() => null)) as { response?: unknown } | null
   const questions = parseQuiz(body?.response)
-  if (questions.length === 0) throw new Error(FAILED)
+  if (questions.length === 0) throw new Error(t(FAILED))
   return questions
 }
 
@@ -112,15 +113,15 @@ export async function requestQuizFromNotes(
       body: JSON.stringify({ course: course.trim(), topic: topic.trim(), ...source }),
     })
   } catch {
-    throw new Error(FAILED)
+    throw new Error(t(FAILED))
   }
-  if (res.status === 422) throw new Error('I found no text in that PDF. Try pasting the notes instead.')
-  if (res.status === 413) throw new Error('Those notes are too large. Paste the part for this topic.')
-  if (!res.ok) throw new Error(FAILED)
+  if (res.status === 422) throw new Error(t('I found no text in that PDF. Try pasting the notes instead.'))
+  if (res.status === 413) throw new Error(t('Those notes are too large. Paste the part for this topic.'))
+  if (!res.ok) throw new Error(t(FAILED))
   const body = (await res.json().catch(() => null)) as { response?: { notes?: unknown } } | null
   const questions = parseQuiz(body?.response)
   if (questions.length === 0) {
-    throw new Error("I couldn't write checked questions from those notes. Add a bit more on this topic, or rate yourself instead.")
+    throw new Error(t("I couldn't write checked questions from those notes. Add a bit more on this topic, or rate yourself instead."))
   }
   const notes = typeof body?.response?.notes === 'string' ? body.response.notes : 'notes' in source ? source.notes : ''
   return { questions, notes }

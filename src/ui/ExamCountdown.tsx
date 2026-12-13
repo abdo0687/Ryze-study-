@@ -3,6 +3,7 @@ import type { Exam, ExamCheck, ISODate, StudySession } from '../scheduler'
 import { daysBetween } from '../scheduler/dates'
 import { readiness } from '../insight/readiness'
 import { courseColor } from './colors'
+import { t, tParts } from '../i18n/i18n'
 import { clock, dayLabel } from './format'
 
 const STATUS_TEXT: Record<ExamCheck['status'], string> = {
@@ -24,8 +25,8 @@ type TopicState = 'done' | 'started' | 'none'
 function topicStates(exam: Exam, sessions: StudySession[]): TopicState[] {
   const rank: Record<TopicState, number> = { done: 0, started: 1, none: 2 }
   return exam.topics
-    .map((t): TopicState => {
-      const own = sessions.filter((s) => s.examId === exam.id && s.topicId === t.id && s.kind === 'learn')
+    .map((tp): TopicState => {
+      const own = sessions.filter((s) => s.examId === exam.id && s.topicId === tp.id && s.kind === 'learn')
       const doneCount = own.filter((s) => s.status === 'done').length
       if (own.length > 0 && doneCount === own.length) return 'done'
       return doneCount > 0 ? 'started' : 'none'
@@ -41,7 +42,7 @@ export function ExamCountdown({ exams, checks, today, sessions = [] }: Props) {
   if (coming.length === 0) return null
   return (
     <section className="countdown" aria-labelledby="countdown-title">
-      <h2 id="countdown-title">Your exams</h2>
+      <h2 id="countdown-title">{t('Your exams')}</h2>
       <ol className="counts">
         {coming.map((e) => {
           const days = daysBetween(today, e.date)
@@ -53,8 +54,8 @@ export function ExamCountdown({ exams, checks, today, sessions = [] }: Props) {
           return (
             <li key={e.id} className={`count is-${check?.status ?? 'green'}`} style={{ '--course': courseColor(exams, e.id) } as CSSProperties}>
               <span className="count-left">
-                <span className="count-num">{days <= 0 ? 'Today' : days}</span>
-                {days > 0 && <span className="count-unit">{days === 1 ? 'day' : 'days'}</span>}
+                <span className="count-num">{days <= 0 ? t('Today') : days}</span>
+                {days > 0 && <span className="count-unit">{days === 1 ? t('day') : t('days')}</span>}
               </span>
               <span className="count-body">
                 <span className="count-course">{e.course}</span>
@@ -62,8 +63,8 @@ export function ExamCountdown({ exams, checks, today, sessions = [] }: Props) {
                   {dayLabel(e.date)}, {clock(e.startMin)}
                 </span>
                 <span className="count-ready">
-                  <strong>{ready.percent}%</strong> ready
-                  {ready.weakest && ready.percent < 100 && <span className="count-weakest">Weakest: {ready.weakest.name}</span>}
+                  {tParts('{percent} ready', { percent: <strong key="p">{ready.percent}%</strong> })}
+                  {ready.weakest && ready.percent < 100 && <span className="count-weakest">{t('Weakest: {topic}', { topic: ready.weakest.name })}</span>}
                 </span>
                 {e.topics.length > 0 && (
                   <span className="count-progress">
@@ -73,12 +74,13 @@ export function ExamCountdown({ exams, checks, today, sessions = [] }: Props) {
                       ))}
                     </span>
                     <span className="count-topics">
-                      {done} of {e.topics.length} topics finished{started > 0 && `, ${started} started`}
+                      {t('{done} of {total} topics finished', { done, total: e.topics.length })}
+                      {started > 0 && t(', {n} started', { n: started })}
                     </span>
                   </span>
                 )}
               </span>
-              {check && <span className="pill">{STATUS_TEXT[check.status]}</span>}
+              {check && <span className="pill">{t(STATUS_TEXT[check.status])}</span>}
             </li>
           )
         })}

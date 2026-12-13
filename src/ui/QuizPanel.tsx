@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { t } from '../i18n/i18n'
 import { fileToBase64 } from '../ai/snap'
 import { forgetNotes, loadNotes, MAX_NOTES_CHARS, saveNotes } from '../quiz/notes'
 import { confidenceAfterQuiz, requestQuiz, requestQuizFromNotes, type NotesSource, type QuizQuestion } from '../quiz/quiz'
@@ -84,11 +85,12 @@ export function QuizPanel({ course, topic, confidence, style, onFinish, onClose 
           <>
             <p className="quiz-kicker">{course}</p>
             <h2 id="quiz-title" tabIndex={-1}>
-              Quick check on {topic}
+              {t('Quick check on {topic}', { topic })}
             </h2>
             <p className="quiz-wait" aria-live="polite">
-              {source ? 'Writing questions from your notes' : 'Writing five questions'} and checking the answers. This takes about 20
-              seconds.
+              {source
+                ? t('Writing questions from your notes and checking the answers. This takes about 20 seconds.')
+                : t('Writing five questions and checking the answers. This takes about 20 seconds.')}
             </p>
             <div className="form-actions">
               {source ? (
@@ -100,18 +102,18 @@ export function QuizPanel({ course, topic, confidence, style, onFinish, onClose 
                     setSource(null)
                   }}
                 >
-                  Forget my notes, use the topic
+                  {t('Forget my notes, use the topic')}
                 </button>
               ) : (
                 <button type="button" className="quiet" onClick={() => setPhase({ kind: 'notes', error: null })}>
-                  Quiz me from my notes
+                  {t('Quiz me from my notes')}
                 </button>
               )}
               <button type="button" className="quiet" onClick={() => setPhase({ kind: 'rating', reason: null })}>
-                Rate myself instead
+                {t('Rate myself instead')}
               </button>
               <button type="button" className="quiet" onClick={skip}>
-                Skip, just mark done
+                {t('Skip, just mark done')}
               </button>
             </div>
           </>
@@ -191,7 +193,7 @@ function Question({
     <>
       <div className="quiz-progress">
         <p className="quiz-kicker">
-          {topic}, question {phase.index + 1} of {phase.questions.length}
+          {t('{topic}, question {n} of {total}', { topic, n: phase.index + 1, total: phase.questions.length })}
         </p>
         <span className="segments" aria-hidden="true">
           {phase.questions.map((_, i) => (
@@ -219,11 +221,11 @@ function Question({
       </ol>
       {answered && (
         <div className="feedback" aria-live="polite">
-          <p className="feedback-verdict">{phase.picked === q.answer ? 'Right.' : `Not quite. It's ${'ABCDE'[q.answer]}.`}</p>
+          <p className="feedback-verdict">{phase.picked === q.answer ? t('Right.') : t("Not quite. It's {letter}.", { letter: 'ABCDE'[q.answer] })}</p>
           {q.explain && <p>{q.explain}</p>}
           <div className="form-actions">
             <button type="button" onClick={onNext}>
-              {last ? 'See my result' : 'Next question'}
+              {last ? t('See my result') : t('Next question')}
             </button>
           </div>
         </div>
@@ -255,7 +257,7 @@ export function NotesForm({
   const pickPdf = async (file: File | undefined) => {
     if (!file) return
     if (file.size > MAX_PDF_BYTES) {
-      setFileError('That PDF is over 3.5 MB. Paste the part for this topic instead.')
+      setFileError(t('That PDF is over 3.5 MB. Paste the part for this topic instead.'))
       return
     }
     setFileError(null)
@@ -265,7 +267,7 @@ export function NotesForm({
     <>
       <p className="quiz-kicker">{course}</p>
       <h2 id="quiz-title" tabIndex={-1}>
-        Quiz me on {topic} from my notes
+        {t('Quiz me on {topic} from my notes', { topic })}
       </h2>
       {(error || fileError) && (
         <p className="quiz-error" role="alert">
@@ -273,20 +275,20 @@ export function NotesForm({
         </p>
       )}
       <label className="notes-field">
-        <span>Paste your notes for this topic</span>
+        <span>{t('Paste your notes for this topic')}</span>
         <textarea rows={7} maxLength={MAX_NOTES_CHARS} value={text} onChange={(e) => setText(e.target.value)} />
       </label>
-      <p className="fine">The questions come only from what you give here. Your notes stay in this browser for the next quiz on this topic.</p>
+      <p className="fine">{t('The questions come only from what you give here. Your notes stay in this browser for the next quiz on this topic.')}</p>
       <div className="form-actions">
         <button type="button" disabled={text.trim().length < 40} onClick={() => onSubmit({ notes: text.trim() })}>
-          Write my quiz
+          {t('Write my quiz')}
         </button>
         <label className="button quiet">
-          Use a PDF of my slides
+          {t('Use a PDF of my slides')}
           <input type="file" accept="application/pdf" className="visually-hidden" onChange={(e) => void pickPdf(e.target.files?.[0])} />
         </label>
         <button type="button" className="quiet" onClick={onRate}>
-          Rate myself instead
+          {t('Rate myself instead')}
         </button>
       </div>
     </>
@@ -309,20 +311,20 @@ export function SelfRating({
     <>
       {reason && <p className="quiz-kicker">{reason}</p>}
       <h2 id="quiz-title" tabIndex={-1}>
-        How sure do you feel about {topic} now?
+        {t('How sure do you feel about {topic} now?', { topic })}
       </h2>
-      <div className="rates" role="group" aria-label="How sure you feel">
+      <div className="rates" role="group" aria-label={t('How sure you feel')}>
         {LEVELS.map((l) => (
           <button key={l.value} type="button" className="rate" onClick={() => onRate(l.value)}>
             <span className="rate-num">{l.value}</span>
-            {l.label}
+            {t(l.label)}
           </button>
         ))}
       </div>
-      <p className="fine">Your answer sets how much more time the plan gives this topic.</p>
+      <p className="fine">{t('Your answer sets how much more time the plan gives this topic.')}</p>
       <div className="form-actions">
         <button type="button" className="quiet" onClick={onSkip}>
-          Skip, just mark done
+          {t('Skip, just mark done')}
         </button>
       </div>
     </>
@@ -351,24 +353,24 @@ export function QuizResult({
     <>
       <p className="quiz-kicker">{topic}</p>
       <h2 id="quiz-title" tabIndex={-1}>
-        {correct === null ? 'Session done' : `${correct} of ${total} right`}
+        {correct === null ? t('Session done') : t('{n} of {total} right', { n: correct, total })}
       </h2>
       <p className="quiz-confidence">
         {before === after
-          ? `Your confidence stays at ${after} out of 5.`
-          : `Your confidence went from ${before} to ${after} out of 5.`}
+          ? t('Your confidence stays at {n} out of 5.', { n: after })
+          : t('Your confidence went from {from} to {to} out of 5.', { from: before, to: after })}
       </p>
       {changes.length === 0 ? (
-        <p>Your plan stays the same.</p>
+        <p>{t('Your plan stays the same.')}</p>
       ) : (
         <>
-          <h3 className="changes-title">Your plan changed</h3>
+          <h3 className="changes-title">{t('Your plan changed')}</h3>
           <ul className="changes">
             {changes.slice(0, 5).map((c) => (
               <li key={`${c.examId}|${c.topicId}`} className={c.deltaMin > 0 ? 'is-more' : 'is-less'}>
                 <span className="change-name">{c.name}</span>
                 <span className="change-delta">
-                  {duration(Math.abs(c.deltaMin))} {c.deltaMin > 0 ? 'more' : 'less'}
+                  {c.deltaMin > 0 ? t('{time} more', { time: duration(Math.abs(c.deltaMin)) }) : t('{time} less', { time: duration(Math.abs(c.deltaMin)) })}
                 </span>
               </li>
             ))}
@@ -377,7 +379,7 @@ export function QuizResult({
       )}
       <div className="form-actions">
         <button type="button" onClick={onClose}>
-          Back to my plan
+          {t('Back to my plan')}
         </button>
       </div>
     </>

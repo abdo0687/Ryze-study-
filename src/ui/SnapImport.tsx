@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { t } from '../i18n/i18n'
 import type { Exam, ISODate, WeeklyCommitment } from '../scheduler'
 import { fileToBase64, photoToDataUrl, requestSnap, sameExam, snapToPlan, type SnapResult } from '../ai/snap'
 import { clock, dayLabel, newId, WEEKDAYS } from './format'
@@ -23,10 +24,10 @@ export function SnapReview({ result, existing, onAdd, onCancel }: ReviewProps) {
 
   return (
     <div className="snap-review">
-      <p className="snap-lede">Here's what I read. Untick anything that's wrong, then add the rest.</p>
+      <p className="snap-lede">{t('Here\'s what I read. Untick anything that\'s wrong, then add the rest.')}</p>
       {result.exams.length > 0 && (
         <fieldset>
-          <legend>Exams</legend>
+          <legend>{t('Exams')}</legend>
           {result.exams.map((e, i) => {
             const dup = isDup(e)
             return (
@@ -36,8 +37,8 @@ export function SnapReview({ result, existing, onAdd, onCancel }: ReviewProps) {
                   <strong>{e.course}</strong>
                   <span className="muted">
                     {dayLabel(e.date)}, {clock(e.startMin)}
-                    {e.topics.length > 0 ? `, ${e.topics.length} topics` : ', no topics yet'}
-                    {dup && '. Already in your plan'}
+                    {e.topics.length > 0 ? t(', {n} topics', { n: e.topics.length }) : t(', no topics yet')}
+                    {dup && t('. Already in your plan')}
                   </span>
                 </span>
               </label>
@@ -47,14 +48,14 @@ export function SnapReview({ result, existing, onAdd, onCancel }: ReviewProps) {
       )}
       {result.classes.length > 0 && (
         <fieldset>
-          <legend>Weekly classes</legend>
+          <legend>{t('Weekly classes')}</legend>
           {result.classes.map((c, i) => (
             <label key={i} className="snap-row">
               <input type="checkbox" checked={classOn[i]} onChange={() => setClassOn(flip(classOn, i))} />
               <span>
                 <strong>{c.title}</strong>
                 <span className="muted">
-                  {WEEKDAYS[c.weekday]}s, {clock(c.startMin)} to {clock(c.endMin)}
+                  {t('Every {day}, {from} to {to}', { day: t(WEEKDAYS[c.weekday]), from: clock(c.startMin), to: clock(c.endMin) })}
                 </span>
               </span>
             </label>
@@ -69,10 +70,10 @@ export function SnapReview({ result, existing, onAdd, onCancel }: ReviewProps) {
             onAdd({ exams: result.exams.filter((_, i) => examOn[i]), classes: result.classes.filter((_, i) => classOn[i]) })
           }
         >
-          Add {count} to my plan
+          {t('Add {n} to my plan', { n: count })}
         </button>
         <button type="button" className="quiet" onClick={onCancel}>
-          Cancel
+          {t('Cancel')}
         </button>
       </div>
     </div>
@@ -101,11 +102,11 @@ export function SnapImport({ today, existing, onAdd, compact = false }: Props) {
     setResult(null)
     try {
       const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')
-      if (isPdf && file.size > 3_500_000) throw new Error('That PDF is too large. Try just the pages with the schedule.')
+      if (isPdf && file.size > 3_500_000) throw new Error(t('That PDF is too large. Try just the pages with the schedule.'))
       const upload = isPdf ? { pdf: await fileToBase64(file) } : { image: await photoToDataUrl(file) }
       setResult(await requestSnap(upload, today))
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : 'Something went wrong. Add them by hand.')
+      setMessage(err instanceof Error ? err.message : t('Something went wrong. Add them by hand.'))
     } finally {
       setBusy(false)
       if (input.current) input.current.value = ''
@@ -117,18 +118,17 @@ export function SnapImport({ today, existing, onAdd, compact = false }: Props) {
     onAdd(plan)
     setResult(null)
     const parts = [
-      plan.exams.length > 0 && `${plan.exams.length} ${plan.exams.length === 1 ? 'exam' : 'exams'}`,
-      plan.commitments.length > 0 && `${plan.commitments.length} ${plan.commitments.length === 1 ? 'class' : 'classes'}`,
+      plan.exams.length > 0 && (plan.exams.length === 1 ? t('1 exam') : t('{n} exams', { n: plan.exams.length })),
+      plan.commitments.length > 0 && (plan.commitments.length === 1 ? t('1 class') : t('{n} classes', { n: plan.commitments.length })),
     ].filter(Boolean)
-    setMessage(`Added ${parts.join(' and ')}. Open each exam to add topics and say how sure you feel.`)
+    setMessage(t('Added {what}. Open each exam to add topics and say how sure you feel.', { what: parts.join(t(' and ')) }))
   }
 
   return (
-    <section className={`snap${compact ? ' is-compact' : ''}`} aria-label="Snap a schedule">
-      {!compact && <h3>Snap a schedule</h3>}
+    <section className={`snap${compact ? ' is-compact' : ''}`} aria-label={t('Snap a schedule')}>
+      {!compact && <h3>{t('Snap a schedule')}</h3>}
       <p className="hint">
-        Take a photo of your exam schedule, syllabus or timetable, or upload a PDF. AI reads the dates, topics and
-        classes for you to check. The file isn't saved anywhere.
+        {t("Take a photo of your exam schedule, syllabus or timetable, or upload a PDF. AI reads the dates, topics and classes for you to check. The file isn't saved anywhere.")}
       </p>
       <input
         ref={input}
@@ -140,7 +140,7 @@ export function SnapImport({ today, existing, onAdd, compact = false }: Props) {
       />
       {!result && (
         <label htmlFor="snap-file" className={`button${busy ? ' is-busy' : ''}`} aria-disabled={busy}>
-          {busy ? 'Reading it, this takes about 20 seconds...' : compact ? 'Snap my exam schedule' : 'Choose a photo or PDF'}
+          {busy ? t('Reading it, this takes about 20 seconds...') : compact ? t('Snap my exam schedule') : t('Choose a photo or PDF')}
         </label>
       )}
       {result && <SnapReview result={result} existing={existing} onAdd={add} onCancel={() => setResult(null)} />}

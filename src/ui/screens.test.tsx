@@ -103,7 +103,7 @@ describe('screens with the demo week', () => {
     )
     expect(html).toContain('Calculus I')
     expect(html).toContain('2 topics')
-    expect(html).toContain('Mondays, 09:00 to 10:30')
+    expect(html).toContain('Every Monday, 09:00 to 10:30')
     expect(html).toContain('Already in your plan')
     expect(html).toContain('Add 2 to my plan')
   })
@@ -230,5 +230,28 @@ describe('compare with a friend', () => {
     expect(html).toContain('40% ready')
     expect(html).toContain('65% ready')
     expect(html).toContain('Add this exam to my plan')
+  })
+})
+
+describe('screens in Turkish', () => {
+  it('plan and fit check read in Turkish, with Turkish dates and durations', async () => {
+    const { setLang } = await import('../i18n/i18n')
+    setLang('tr')
+    try {
+      const plan = renderToStaticMarkup(
+        <PlanView exams={state.exams} sessions={state.sessions} unscheduled={state.unscheduled} today={now.date} minute={now.minute} onMark={noop} />,
+      )
+      expect(plan).toMatch(/Sıradaki|Şu an çalışıyorsun/)
+      expect(plan).toContain('kaydır')
+      expect(plan).toContain('Aralık')
+      expect(plan).not.toContain('Up next')
+      const fit = renderToStaticMarkup(
+        <LoadChart exams={state.exams} checks={capacityCheck({ ...state, from: now })} onAcceptCut={noop} />,
+      )
+      expect(fit).toContain('Sığmıyor')
+      expect(fit).toMatch(/ dk| sa/)
+    } finally {
+      setLang('en')
+    }
   })
 })

@@ -1,4 +1,5 @@
 import type { ISODate, MinuteOfDay } from '../scheduler'
+import { locale, t } from '../i18n/i18n'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
@@ -18,11 +19,15 @@ const asUTC = (d: ISODate) => {
 
 /** "2026-12-13" -> "Sun 13 Dec" */
 export const dayLabel = (d: ISODate) =>
-  asUTC(d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
+  asUTC(d).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
+
+/** "2026-12-13" -> "Sun" */
+export const weekdayShort = (d: ISODate) =>
+  asUTC(d).toLocaleDateString(locale(), { weekday: 'short', timeZone: 'UTC' })
 
 /** "2026-12-13" -> "Sunday 13 December" */
 export const longDayLabel = (d: ISODate) =>
-  asUTC(d).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
+  asUTC(d).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
 
 export const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
@@ -30,8 +35,8 @@ export const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday',
 export function duration(min: number): string {
   const h = Math.floor(min / 60)
   const m = Math.round(min % 60)
-  if (h === 0) return `${m} min`
-  return m === 0 ? `${h} h` : `${h} h ${m} min`
+  if (h === 0) return t('{m} min', { m })
+  return m === 0 ? t('{h} h', { h }) : t('{h} h {m} min', { h, m })
 }
 
 /** Hours with one decimal, for the load chart: 570 -> "9.5" */

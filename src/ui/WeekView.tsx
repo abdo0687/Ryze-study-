@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { t } from '../i18n/i18n'
 import type { Commitment, ISODate, Settings } from '../scheduler'
 import { clock, dayLabel, newId, parseClock, WEEKDAYS } from './format'
 
@@ -20,7 +21,7 @@ export function WeekView({ settings, commitments, today, onSettings, onSaveCommi
   const [end, setEnd] = useState('11:00')
 
   const add = () => {
-    const base = { id: newId(), title: title.trim() || 'Busy', startMin: parseClock(start), endMin: parseClock(end) }
+    const base = { id: newId(), title: title.trim() || t('Busy'), startMin: parseClock(start), endMin: parseClock(end) }
     onSaveCommitment(kind === 'weekly' ? { ...base, kind, weekday } : { ...base, kind, date })
     setTitle('')
   }
@@ -39,13 +40,13 @@ export function WeekView({ settings, commitments, today, onSettings, onSaveCommi
 
   return (
     <section className="week" aria-labelledby="week-title">
-      <h2 id="week-title">Your week</h2>
+      <h2 id="week-title">{t('Your week')}</h2>
 
       <fieldset className="limits">
-        <legend>Limits</legend>
+        <legend>{t('Limits')}</legend>
         <div className="fields">
           <label>
-            Most study in a day (hours)
+            {t('Most study in a day (hours)')}
             <input
               type="number"
               min={1}
@@ -56,38 +57,41 @@ export function WeekView({ settings, commitments, today, onSettings, onSaveCommi
             />
           </label>
           <label>
-            Sleep from
+            {t('Sleep from')}
             <input type="time" value={clock(settings.sleep.startMin)} onChange={(e) => onSettings({ ...settings, sleep: { ...settings.sleep, startMin: parseClock(e.target.value) } })} />
           </label>
           <label>
-            Wake at
+            {t('Wake at')}
             <input type="time" value={clock(settings.sleep.endMin)} onChange={(e) => onSettings({ ...settings, sleep: { ...settings.sleep, endMin: parseClock(e.target.value) } })} />
           </label>
           <label>
-            Session length (min)
+            {t('Session length (min)')}
             <input type="number" min={25} max={120} step={5} value={settings.sessionMin} onChange={(e) => onSettings({ ...settings, sessionMin: Number(e.target.value) })} />
           </label>
         </div>
         <p className="hint">
-          The day after an exam gets half your limit. Sessions have a {settings.breakMin}-minute break after
-          them, and the hour before an exam stays free.
+          {t('The day after an exam gets half your limit. Sessions have a {n}-minute break after them, and the hour before an exam stays free.', { n: settings.breakMin })}
         </p>
       </fieldset>
 
       <fieldset>
-        <legend>Classes and fixed plans</legend>
-        {sorted.length === 0 && <p className="empty">Nothing added. Add classes so they stay free.</p>}
+        <legend>{t('Classes and fixed plans')}</legend>
+        {sorted.length === 0 && <p className="empty">{t('Nothing added. Add classes so they stay free.')}</p>}
         <ul className="commitments">
           {sorted.map((c) => (
             <li key={c.id}>
               <span className="commitment-text">
                 <strong>{c.title}</strong>
                 <span className="muted">
-                  {c.kind === 'weekly' ? `Every ${WEEKDAYS[c.weekday]}` : dayLabel(c.date)}, {clock(c.startMin)} to {clock(c.endMin)}
+                  {t('{when}, {from} to {to}', {
+                    when: c.kind === 'weekly' ? t('Every {day}', { day: t(WEEKDAYS[c.weekday]) }) : dayLabel(c.date),
+                    from: clock(c.startMin),
+                    to: clock(c.endMin),
+                  })}
                 </span>
               </span>
               <button type="button" className="quiet danger small" onClick={() => onRemoveCommitment(c.id)}>
-                Delete
+                {t('Delete')}
               </button>
             </li>
           ))}
@@ -100,42 +104,42 @@ export function WeekView({ settings, commitments, today, onSettings, onSaveCommi
           }}
         >
           <label className="wide">
-            What
-            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Linear algebra lecture" />
+            {t('What')}
+            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('Linear algebra lecture')} />
           </label>
           <label>
-            Repeats
+            {t('Repeats')}
             <select value={kind} onChange={(e) => setKind(e.target.value as 'weekly' | 'once')}>
-              <option value="weekly">Every week</option>
-              <option value="once">Once</option>
+              <option value="weekly">{t('Every week')}</option>
+              <option value="once">{t('Once')}</option>
             </select>
           </label>
           {kind === 'weekly' ? (
             <label>
-              Day
+              {t('Day')}
               <select value={weekday} onChange={(e) => setWeekday(Number(e.target.value))}>
                 {WEEKDAYS.map((d, i) => (
                   <option key={d} value={i}>
-                    {d}
+                    {t(d)}
                   </option>
                 ))}
               </select>
             </label>
           ) : (
             <label>
-              Date
+              {t('Date')}
               <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
             </label>
           )}
           <label>
-            From
+            {t('From')}
             <input type="time" value={start} onChange={(e) => setStart(e.target.value)} />
           </label>
           <label>
-            To
+            {t('To')}
             <input type="time" value={end} onChange={(e) => setEnd(e.target.value)} />
           </label>
-          <button type="submit">Add</button>
+          <button type="submit">{t('Add')}</button>
         </form>
       </fieldset>
     </section>

@@ -1,3 +1,4 @@
+import { t } from '../i18n/i18n'
 import type { Topic } from '../scheduler'
 
 /** One topic as the AI suggests it, before the student edits it. */
@@ -65,9 +66,9 @@ const FAILED = 'The AI could not split this syllabus just now. You can add the t
 /** Ask the server to split a syllabus into topics. Throws a message fit to show. */
 export async function requestBreakdown(course: string, syllabus: string, fetchFn: Fetch = fetch): Promise<SuggestedTopic[]> {
   const text = syllabus.trim()
-  if (text.length < MIN_SYLLABUS_CHARS) throw new Error('Paste a bit more of the syllabus, such as the chapter list.')
+  if (text.length < MIN_SYLLABUS_CHARS) throw new Error(t('Paste a bit more of the syllabus, such as the chapter list.'))
   if (text.length > MAX_SYLLABUS_CHARS)
-    throw new Error(`That syllabus is too long. Paste up to ${MAX_SYLLABUS_CHARS.toLocaleString('en')} characters, such as just the chapter list.`)
+    throw new Error(t('That syllabus is too long. Paste up to {n} characters, such as just the chapter list.', { n: MAX_SYLLABUS_CHARS }))
 
   let res: Response
   try {
@@ -77,11 +78,11 @@ export async function requestBreakdown(course: string, syllabus: string, fetchFn
       body: JSON.stringify({ course: course.trim(), syllabus: text }),
     })
   } catch {
-    throw new Error(FAILED)
+    throw new Error(t(FAILED))
   }
-  if (!res.ok) throw new Error(FAILED)
+  if (!res.ok) throw new Error(t(FAILED))
   const body = (await res.json().catch(() => null)) as { response?: unknown } | null
   const topics = parseBreakdown(body?.response)
-  if (topics.length === 0) throw new Error('The AI found no topics in that text. Try pasting the chapter or lecture list.')
+  if (topics.length === 0) throw new Error(t('The AI found no topics in that text. Try pasting the chapter or lecture list.'))
   return topics
 }

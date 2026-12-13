@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react'
 import type { CutSuggestion, Exam, ExamCheck, ISODate } from '../scheduler'
 import { daysBetween } from '../scheduler/dates'
 import { courseColor } from './colors'
+import { t, tParts } from '../i18n/i18n'
 import { clock, dayLabel, duration, hours } from './format'
 
 const STATUS_TEXT: Record<ExamCheck['status'], string> = {
@@ -20,7 +21,7 @@ interface Props {
 const inDays = (today: ISODate | undefined, date: ISODate) => {
   if (!today) return ''
   const n = daysBetween(today, date)
-  return n <= 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`
+  return n <= 0 ? t('today') : n === 1 ? t('tomorrow') : t('in {n} days', { n })
 }
 
 /**
@@ -29,18 +30,20 @@ const inDays = (today: ISODate | undefined, date: ISODate) => {
  */
 export function LoadChart({ exams, checks, today, onAcceptCut }: Props) {
   const examOf = (id: string) => exams.find((e) => e.id === id)
-  const topicName = (cut: CutSuggestion) => examOf(cut.examId)?.topics.find((t) => t.id === cut.topicId)?.name ?? 'Topic'
+  const topicName = (cut: CutSuggestion) => examOf(cut.examId)?.topics.find((tp) => tp.id === cut.topicId)?.name ?? t('Topic')
   const over = checks.filter((c) => c.status === 'overloaded')
   const summary =
     over.length === 0
       ? checks.some((c) => c.status === 'tight')
-        ? 'It fits, with little room to spare.'
-        : 'It fits, with room to spare.'
-      : `${over.length === 1 ? 'One exam needs' : `${over.length} exams need`} more time than you have.`
+        ? t('It fits, with little room to spare.')
+        : t('It fits, with room to spare.')
+      : over.length === 1
+        ? t('One exam needs more time than you have.')
+        : t('{n} exams need more time than you have.', { n: over.length })
 
   return (
     <section className="fit" aria-labelledby="fit-title">
-      <h2 id="fit-title">Does it fit?</h2>
+      <h2 id="fit-title">{t('Does it fit?')}</h2>
       <p className="fit-summary">{summary}</p>
       <ol className="fit-rows">
         {checks.map((c) => {
@@ -52,34 +55,39 @@ export function LoadChart({ exams, checks, today, onAcceptCut }: Props) {
             <li key={c.examId} className={`fit-row is-${c.status}`} style={{ '--course': courseColor(exams, c.examId) } as CSSProperties}>
               <div className="fit-head">
                 <span className="course-name">{exam.course}</span>
-                <span className="pill">{STATUS_TEXT[c.status]}</span>
+                <span className="pill">{t(STATUS_TEXT[c.status])}</span>
               </div>
               <p className="fit-when">
-                {dayLabel(exam.date)} at {clock(exam.startMin)}, {inDays(today, exam.date)}
+                {t('{day} at {time}', { day: dayLabel(exam.date), time: clock(exam.startMin) })}, {inDays(today, exam.date)}
               </p>
-              <div className="meter" role="img" aria-label={`${hours(c.demandMin)} hours needed, ${hours(c.capacityMin)} hours available`}>
+              <div className="meter" role="img" aria-label={t('{need} hours needed, {free} hours available', { need: hours(c.demandMin), free: hours(c.capacityMin) })}>
                 <span className="meter-fill" style={{ width: `${fitPct}%` }} />
                 {c.demandMin > c.capacityMin && <span className="meter-over" style={{ left: `${capPct}%` }} />}
               </div>
               <p className="fit-figures">
-                {hours(c.demandMin)} h of study for {hours(c.capacityMin)} h free
-                {c.shortfallMin > 0 && <>, {duration(c.shortfallMin)} short</>}
+                {t('{need} h of study for {free} h free', { need: hours(c.demandMin), free: hours(c.capacityMin) })}
+                {c.shortfallMin > 0 && t(', {time} short', { time: duration(c.shortfallMin) })}
               </p>
               {c.cuts.length > 0 && (
                 <div className="cuts">
-                  <p>To make room, you could:</p>
+                  <p>{t('To make room, you could:')}</p>
                   <ul>
                     {c.cuts.map((cut) => (
                       <li key={`${cut.topicId}-${cut.action}`}>
                         <span>
-                          {cut.action === 'cut' ? 'Skip ' : 'Shorten '}
-                          <strong>{topicName(cut)}</strong>
-                          {cut.examId !== c.examId && <> from {examOf(cut.examId)?.course}</>}
-                          {cut.action === 'cut' ? ', saving ' : ' by '}
-                          {duration(cut.minutesSaved)}
+                          {tParts(
+                            cut.action === 'cut'
+                              ? cut.examId !== c.examId
+                                ? 'Skip {topic} from {course}, saving {time}'
+                                : 'Skip {topic}, saving {time}'
+                              : cut.examId !== c.examId
+                                ? 'Shorten {topic} from {course} by {time}'
+                                : 'Shorten {topic} by {time}',
+                            { topic: <strong key="t">{topicName(cut)}</strong>, course: examOf(cut.examId)?.course ?? '', time: duration(cut.minutesSaved) },
+                          )}
                         </span>
                         <button type="button" className="quiet small" onClick={() => onAcceptCut(cut)}>
-                          {cut.action === 'cut' ? 'Skip it' : 'Shorten it'}
+                          {cut.action === 'cut' ? t('Skip it') : t('Shorten it')}
                         </button>
                       </li>
                     ))}

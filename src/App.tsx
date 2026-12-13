@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { planToIcs } from './export/ics'
+import { LANGS, getLang, setLang, t, type Lang } from './i18n/i18n'
 import { useFocusTimer } from './focus/useFocusTimer'
 import { useReminders } from './notify/useReminders'
 import { makeShareCard, readShareFromHash, sharedExamToExam, type ShareCard } from './share/share'
@@ -36,6 +37,17 @@ function App() {
   const planner = usePlanner()
   const { state } = planner
   const [tab, setTab] = useState<Tab>('plan')
+  const [lang, setLangState] = useState<Lang>(getLang)
+  const chooseLang = (l: Lang) => {
+    setLang(l)
+    document.documentElement.lang = l
+    try {
+      localStorage.setItem('crunchless:lang', l)
+    } catch {
+      /* private mode: the choice lasts until the tab closes */
+    }
+    setLangState(l)
+  }
   const [now, setNow] = useState(() => momentOf(new Date()))
   const [quizFor, setQuizFor] = useState<string | null>(null)
   const install = useInstallPrompt()
@@ -83,7 +95,7 @@ function App() {
   const quiz = (() => {
     const session = state.sessions.find((x) => x.id === quizFor)
     const exam = state.exams.find((e) => e.id === session?.examId)
-    const topic = exam?.topics.find((t) => t.id === session?.topicId)
+    const topic = exam?.topics.find((tp) => tp.id === session?.topicId)
     return session && exam && topic ? { session, exam, topic } : null
   })()
 
@@ -91,7 +103,7 @@ function App() {
     <div className="app">
       <header className="top">
         <h1 className="wordmark">Crunchless</h1>
-        <nav aria-label="Sections">
+        <nav aria-label={t('Sections')}>
           {TABS.map(([id, label]) => (
             <button
               key={id}
@@ -103,10 +115,17 @@ function App() {
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d={ICONS[id]} />
               </svg>
-              <span>{label}</span>
+              <span>{t(label)}</span>
             </button>
           ))}
         </nav>
+        <div className="lang" role="group" aria-label={t('Language')}>
+          {LANGS.map((l) => (
+            <button key={l} type="button" aria-pressed={lang === l} onClick={() => chooseLang(l)} lang={l}>
+              {l === 'en' ? 'EN' : 'TR'}
+            </button>
+          ))}
+        </div>
       </header>
 
       <main className="main">
@@ -115,7 +134,7 @@ function App() {
             timer={focus.timer}
             now={focus.now}
             course={focusExam.course}
-            topic={focusExam.topics.find((t) => t.id === focusSession.topicId)?.name ?? `Review ${focusExam.course}`}
+            topic={focusExam.topics.find((tp) => tp.id === focusSession.topicId)?.name ?? t('Review {course}', { course: focusExam.course })}
             style={{ '--course': courseColor(state.exams, focusExam.id) } as CSSProperties}
             onPause={focus.pause}
             onResume={focus.resume}
@@ -129,35 +148,34 @@ function App() {
         {tab === 'plan' &&
           (state.exams.length === 0 ? (
             <section className="welcome" aria-labelledby="welcome-title">
-              <h2 id="welcome-title">Exam week, without the all-nighters.</h2>
+              <h2 id="welcome-title">{t('Exam week, without the all-nighters.')}</h2>
               <p className="lede">
-                Crunchless checks whether your revision fits the hours you really have, tells you what
-                to drop if it doesn't, and plans each day. Miss a session and it quietly moves.
+                {t("Crunchless checks whether your revision fits the hours you really have, tells you what to drop if it doesn't, and plans each day. Miss a session and it quietly moves.")}
               </p>
               <ol className="steps">
                 <li>
-                  <strong>Add your exams</strong>
-                  <span>Snap your exam schedule or syllabus and AI fills it in, or type them in yourself.</span>
+                  <strong>{t('Add your exams')}</strong>
+                  <span>{t('Snap your exam schedule or syllabus and AI fills it in, or type them in yourself.')}</span>
                 </li>
                 <li>
-                  <strong>Tell it your week</strong>
-                  <span>Classes, fixed plans, when you sleep and how much you can study a day.</span>
+                  <strong>{t('Tell it your week')}</strong>
+                  <span>{t('Classes, fixed plans, when you sleep and how much you can study a day.')}</span>
                 </li>
                 <li>
-                  <strong>Follow the plan</strong>
-                  <span>One session at a time. Mark it done or missed and the rest adjusts.</span>
+                  <strong>{t('Follow the plan')}</strong>
+                  <span>{t('One session at a time. Mark it done or missed and the rest adjusts.')}</span>
                 </li>
               </ol>
               <SnapImport today={now.date} existing={state.exams} onAdd={planner.addMany} compact />
               <div className="form-actions">
                 <button type="button" className="quiet" onClick={() => setTab('exams')}>
-                  Type in my first exam
+                  {t('Type in my first exam')}
                 </button>
                 <button type="button" className="quiet" onClick={planner.loadDemo}>
-                  Try a demo week
+                  {t('Try a demo week')}
                 </button>
               </div>
-              <p className="fine">No account. Everything stays in this browser.</p>
+              <p className="fine">{t('No account. Everything stays in this browser.')}</p>
             </section>
           ) : (
             <div className="plan-layout">
@@ -180,21 +198,21 @@ function App() {
                 <LoadChart exams={state.exams} checks={checks} today={now.date} onAcceptCut={planner.acceptCut} />
                 <div className="side-actions">
                   <button type="button" className="quiet small" onClick={downloadCalendar}>
-                    Add plan to my calendar
+                    {t('Add plan to my calendar')}
                   </button>
                   <button type="button" className="quiet small" onClick={planner.replanNow}>
-                    Replan from now
+                    {t('Replan from now')}
                   </button>
                   <button type="button" className="quiet small" onClick={() => setSharing(true)}>
-                    Compare with a friend
+                    {t('Compare with a friend')}
                   </button>
                   <ReminderToggle status={reminders.status} onTurnOn={() => void reminders.turnOn()} onTurnOff={reminders.turnOff} />
                   {install && (
                     <button type="button" className="quiet small" onClick={install}>
-                      Install on this device
+                      {t('Install on this device')}
                     </button>
                   )}
-                  <p className="fine">The calendar file opens in Google, Apple or Outlook calendar. Download it again after the plan changes.</p>
+                  <p className="fine">{t('The calendar file opens in Google, Apple or Outlook calendar. Download it again after the plan changes.')}</p>
                 </div>
               </aside>
             </div>
@@ -217,7 +235,7 @@ function App() {
       </main>
 
       <footer className="foot">
-        <p>Your plan stays in this browser. No account, no database. Only what you choose to send to AI (a syllabus, a schedule photo or a topic to quiz on) leaves your device, and it isn't saved.</p>
+        <p>{t('Your plan stays in this browser. No account, no database. Only what you choose to send to AI (a syllabus, a schedule photo or a topic to quiz on) leaves your device, and it isn\'t saved.')}</p>
         {state.exams.length > 0 && (
           <span className="row-actions">
             <button
@@ -228,19 +246,19 @@ function App() {
                 setTab('plan')
               }}
             >
-              Load demo week
+              {t('Load demo week')}
             </button>
             <button
               type="button"
               className="quiet small danger"
               onClick={() => {
-                if (window.confirm('Delete all exams, classes and the plan from this browser?')) {
+                if (window.confirm(t('Delete all exams, classes and the plan from this browser?'))) {
                   planner.reset()
                   setTab('plan')
                 }
               }}
             >
-              Clear everything
+              {t('Clear everything')}
             </button>
           </span>
         )}

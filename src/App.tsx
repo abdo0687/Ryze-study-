@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { planToIcs } from './export/ics'
+import { useInstallPrompt } from './pwa'
 import { capacityCheck } from './scheduler'
 import { momentOf } from './state/planner'
 import { usePlanner } from './state/usePlanner'
@@ -29,6 +30,7 @@ function App() {
   const [tab, setTab] = useState<Tab>('plan')
   const [now, setNow] = useState(() => momentOf(new Date()))
   const [quizFor, setQuizFor] = useState<string | null>(null)
+  const install = useInstallPrompt()
   useEffect(() => {
     const tick = window.setInterval(() => setNow(momentOf(new Date())), 60_000)
     return () => window.clearInterval(tick)
@@ -126,6 +128,11 @@ function App() {
                   <button type="button" className="quiet small" onClick={planner.replanNow}>
                     Replan from now
                   </button>
+                  {install && (
+                    <button type="button" className="quiet small" onClick={install}>
+                      Install on this device
+                    </button>
+                  )}
                   <p className="fine">The calendar file opens in Google, Apple or Outlook calendar. Download it again after the plan changes.</p>
                 </div>
               </aside>

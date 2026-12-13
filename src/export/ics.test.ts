@@ -37,9 +37,9 @@ describe('planToIcs', () => {
   it('writes local times and names the topic and course, escaped', () => {
     expect(ics).toContain('DTSTART:20261214T100000')
     expect(ics).toContain('DTEND:20261214T105000')
-    expect(ics).toContain('SUMMARY:Study Gas laws (Chemistry\\, general\; I)')
-    expect(ics).toContain('SUMMARY:Review Chemistry\\, general\; I')
-    expect(ics).toContain('SUMMARY:Exam: Chemistry\\, general\; I')
+    expect(ics).toContain('SUMMARY:Study Gas laws (Chemistry\\, general\\; I)')
+    expect(ics).toContain('SUMMARY:Review Chemistry\\, general\\; I')
+    expect(ics).toContain('SUMMARY:Exam: Chemistry\\, general\\; I')
     expect(ics).toContain('DTEND:20261215T200000')
     expect(ics).toContain('DTSTAMP:20261213T180000Z')
   })

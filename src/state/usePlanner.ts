@@ -4,6 +4,7 @@ import { addMistakes, afterReview } from '../quiz/mistakes'
 import type { PaceAnswer } from '../insight/pace'
 import type { QuizQuestion } from '../quiz/quiz'
 import { demoState } from './demo'
+import { onLatest } from './latest'
 import {
   applyCut,
   emptyState,
@@ -84,8 +85,9 @@ export function usePlanner() {
     skipLighter: (answeredFor: string) => setState((s) => skipLighter(s, answeredFor)),
     /** Mark a session done after a quiz or self-rating; returns how the rest of the plan moved. */
     finish: (id: string, confidence: Confidence | null): PlanChange[] => {
-      const after = finishSession(state, id, confidence, now())
-      setState(after)
+      const n = now()
+      const after = finishSession(state, id, confidence, n)
+      setState((s) => onLatest(state, s, after, (x) => finishSession(x, id, confidence, n)))
       return planChanges(state, after)
     },
     /** Keep the questions a quiz got wrong, to practise before the exam. */
@@ -96,8 +98,9 @@ export function usePlanner() {
       setState((s) => ({ ...s, mistakes: afterReview(s.mistakes, results) })),
     /** How long a finished session really took; returns the new pace factor. */
     recordPace: (answer: PaceAnswer): number => {
-      const after = recordPace(state, answer, now())
-      setState(after)
+      const n = now()
+      const after = recordPace(state, answer, n)
+      setState((s) => onLatest(state, s, after, (x) => recordPace(x, answer, n)))
       return after.settings.paceFactor
     },
     acceptCut: (cut: CutSuggestion) => setState((s) => applyCut(s, cut, now())),

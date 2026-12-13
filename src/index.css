@@ -1536,3 +1536,14 @@ label.button.is-busy {
   color: var(--over, #a3332a);
   font-weight: 600;
 }
+
+label.button.quiet {
+  background: var(--sheet);
+  color: var(--ink);
+  border-color: var(--line);
+  font-weight: 400;
+}
+label.button:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}

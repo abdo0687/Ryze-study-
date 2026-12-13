@@ -2090,3 +2090,97 @@ label.button:focus-within {
   margin: 0.2rem 0 0;
   color: var(--accent);
 }
+
+/* Night before and exam day */
+.night {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0 0 1.25rem;
+  padding: 1.15rem 1.25rem 1.25rem;
+  border-radius: 1.25rem;
+  background: color-mix(in srgb, var(--course) 14%, var(--hero));
+  color: var(--hero-ink);
+}
+
+.night h2 {
+  font-size: var(--step-2);
+}
+
+.night .fine {
+  color: var(--hero-muted);
+}
+
+.night-kicker {
+  color: var(--hero-muted);
+  font-size: var(--step--1);
+  font-weight: 700;
+}
+
+.night-topics {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.25rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.night-topics li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.55rem 0.8rem;
+  border-radius: 0.7rem;
+  background: rgb(255 255 255 / 0.09);
+  font-weight: 700;
+}
+
+.night-feel {
+  color: var(--hero-warn);
+  font-weight: 400;
+}
+
+.night .form-actions button {
+  background: var(--hero-ink);
+  color: var(--hero);
+  border-color: var(--hero-ink);
+}
+
+.night.is-sleep {
+  background: #121c2b;
+}
+
+.breathing {
+  text-align: center;
+  justify-items: center;
+}
+
+.breath-box {
+  display: grid;
+  place-items: center;
+  width: 9rem;
+  height: 9rem;
+  margin: 1rem auto 0.5rem;
+  border: 3px solid var(--course);
+  border-radius: 1.4rem;
+  background: color-mix(in srgb, var(--course) 12%, var(--sheet));
+  transition: transform 4s linear;
+  transform: scale(0.72);
+}
+
+.breath-box.step-0,
+.breath-box.step-1 {
+  transform: scale(1);
+}
+
+.breath-count {
+  font-size: var(--step-3);
+  font-weight: 700;
+  color: var(--course);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .breath-box {
+    transition: none;
+    transform: none;
+  }
+}

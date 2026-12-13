@@ -20,6 +20,8 @@ import { newId } from './ui/format'
 import { PlanView } from './ui/PlanView'
 import { QuizPanel } from './ui/QuizPanel'
 import { MistakeDue, MistakeReview } from './ui/MistakeReview'
+import { Breathing, NightPanel } from './ui/NightPanel'
+import { nightMode } from './insight/night'
 import { dueReviews } from './quiz/mistakes'
 import { ReminderToggle } from './ui/ReminderToggle'
 import { SnapImport } from './ui/SnapImport'
@@ -71,6 +73,7 @@ function App() {
   const [now, setNow] = useState(() => momentOf(new Date()))
   const [quizFor, setQuizFor] = useState<string | null>(null)
   const [reviewFor, setReviewFor] = useState<string | null>(null)
+  const [breathing, setBreathing] = useState(false)
   const install = useInstallPrompt()
   const reminders = useReminders(state.sessions, state.exams, now)
   // When a session's timer ends, finish it the usual way: the quick check for a topic, a plain done for a review.
@@ -113,7 +116,8 @@ function App() {
     a.click()
     window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
-  const due = dueReviews(state.mistakes, state.exams, now)
+  const night = nightMode(state.exams, state.mistakes, state.settings, now)
+  const due = dueReviews(state.mistakes, state.exams, now).filter((d) => d.exam.id !== night?.exam.id)
   const mistakeCounts: Record<string, number> = {}
   for (const m of state.mistakes) mistakeCounts[m.examId] = (mistakeCounts[m.examId] ?? 0) + 1
   const reviewing = (() => {
@@ -211,6 +215,14 @@ function App() {
             </section>
           ) : (
             <>
+              {night && (
+                <NightPanel
+                  night={night}
+                  style={{ '--course': courseColor(state.exams, night.exam.id) } as CSSProperties}
+                  onReview={() => setReviewFor(night.exam.id)}
+                  onBreathe={() => setBreathing(true)}
+                />
+              )}
               {due.map((d) => (
                 <MistakeDue
                   key={d.exam.id}
@@ -329,6 +341,7 @@ function App() {
           onClose={closeFriend}
         />
       )}
+      {breathing && <Breathing onClose={() => setBreathing(false)} />}
       {reviewing && (
         <MistakeReview
           key={reviewing.exam.id}

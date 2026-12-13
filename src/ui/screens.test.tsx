@@ -8,6 +8,7 @@ import { ExamsView } from './ExamsView'
 import { LoadChart } from './LoadChart'
 import { PlanView } from './PlanView'
 import { QuizResult, SelfRating } from './QuizPanel'
+import { NotesForm } from './QuizPanel'
 import { ReminderToggle } from './ReminderToggle'
 import { SnapReview } from './SnapImport'
 import { WeekView } from './WeekView'
@@ -186,5 +187,14 @@ describe('reminder toggle', () => {
     expect(on).toContain('10 minutes before each session')
     expect(on).toContain('Turn reminders off')
     expect(renderToStaticMarkup(<ReminderToggle status="blocked" onTurnOn={noop} onTurnOff={noop} />)).toContain('site settings')
+  })
+})
+
+describe('quiz from my notes', () => {
+  it('asks for notes or a PDF and says where the questions come from', () => {
+    const html = renderToStaticMarkup(<NotesForm course="Chemistry" topic="Gas laws" initial="" error={null} onSubmit={noop} onRate={noop} />)
+    expect(html).toContain('Quiz me on Gas laws from my notes')
+    expect(html).toContain('Use a PDF of my slides')
+    expect(html).toContain('only from what you give here')
   })
 })

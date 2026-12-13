@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { confidenceAfterQuiz, parseQuiz, requestQuiz } from './quiz'
+import { confidenceAfterQuiz, parseQuiz, requestQuiz, requestQuizFromNotes } from './quiz'
 
 const q = (question: string, answer = 0) => ({
   question,
@@ -82,5 +82,30 @@ describe('requestQuiz', () => {
         throw new Error('offline')
       }),
     ).rejects.toThrow(/rate yourself/)
+  })
+})
+
+describe('requestQuizFromNotes', () => {
+  it('sends pasted notes with the topic', async () => {
+    let body: unknown
+    const fetchFn = async (_url: string, init?: RequestInit) => {
+      body = JSON.parse(String(init?.body))
+      return new Response(JSON.stringify({ response: { questions: [q('A?'), q('B?'), q('C?')] } }))
+    }
+    const out = await requestQuizFromNotes('Chemistry', 'Thermochemistry', { notes: 'Hess: same total enthalpy by any route.' }, fetchFn)
+    expect(body).toEqual({ course: 'Chemistry', topic: 'Thermochemistry', notes: 'Hess: same total enthalpy by any route.' })
+    expect(out.questions).toHaveLength(3)
+    expect(out.notes).toBe('Hess: same total enthalpy by any route.')
+  })
+
+  it('sends a PDF and keeps the text the server read from it', async () => {
+    const fetchFn = async () => new Response(JSON.stringify({ response: { questions: [q('A?'), q('B?'), q('C?')], notes: 'Lecture 4 text' } }))
+    const out = await requestQuizFromNotes('C', 'T', { notesPdf: 'JVBERi0xLjQK' }, fetchFn)
+    expect(out.notes).toBe('Lecture 4 text')
+  })
+
+  it('explains an empty PDF and a quiz the notes could not support', async () => {
+    await expect(requestQuizFromNotes('C', 'T', { notesPdf: 'JVBERi0xLjQK' }, async () => new Response('{}', { status: 422 }))).rejects.toThrow(/no text/i)
+    await expect(requestQuizFromNotes('C', 'T', { notes: 'x' }, async () => new Response(JSON.stringify({ response: { questions: [] } })))).rejects.toThrow(/notes/)
   })
 })

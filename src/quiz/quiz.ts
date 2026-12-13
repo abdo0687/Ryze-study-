@@ -91,3 +91,37 @@ export async function requestQuiz(course: string, topic: string, fetchFn: Fetch 
   if (questions.length === 0) throw new Error(FAILED)
   return questions
 }
+
+export type NotesSource = { notes: string } | { notesPdf: string }
+
+/**
+ * Ask for a quiz built only from the student's own notes, pasted or as a PDF.
+ * Returns the questions and the notes text, so the app can reuse it next time.
+ */
+export async function requestQuizFromNotes(
+  course: string,
+  topic: string,
+  source: NotesSource,
+  fetchFn: Fetch = fetch,
+): Promise<{ questions: QuizQuestion[]; notes: string }> {
+  let res: Response
+  try {
+    res = await fetchFn('/api/quiz', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ course: course.trim(), topic: topic.trim(), ...source }),
+    })
+  } catch {
+    throw new Error(FAILED)
+  }
+  if (res.status === 422) throw new Error('I found no text in that PDF. Try pasting the notes instead.')
+  if (res.status === 413) throw new Error('Those notes are too large. Paste the part for this topic.')
+  if (!res.ok) throw new Error(FAILED)
+  const body = (await res.json().catch(() => null)) as { response?: { notes?: unknown } } | null
+  const questions = parseQuiz(body?.response)
+  if (questions.length === 0) {
+    throw new Error("I couldn't write checked questions from those notes. Add a bit more on this topic, or rate yourself instead.")
+  }
+  const notes = typeof body?.response?.notes === 'string' ? body.response.notes : 'notes' in source ? source.notes : ''
+  return { questions, notes }
+}

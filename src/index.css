@@ -1514,3 +1514,25 @@ label.button.is-busy {
   gap: 6px;
   justify-items: start;
 }
+
+/* Quiz from my notes */
+.notes-field {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+.notes-field textarea {
+  width: 100%;
+  font: inherit;
+  font-weight: 400;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--sheet, #fff);
+  color: inherit;
+  resize: vertical;
+}
+.quiz-error {
+  color: var(--over, #a3332a);
+  font-weight: 600;
+}

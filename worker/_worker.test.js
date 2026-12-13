@@ -86,6 +86,36 @@ describe('worker quiz', () => {
     expect(JSON.stringify(calls[1].input)).not.toContain('"answer"')
   })
 
+  it('writes questions from the student\'s own notes and gives the checker the same notes', async () => {
+    const calls = []
+    const env = fakeEnv(async (model, input) => {
+      calls.push(input)
+      return calls.length === 1 ? { response: { questions: [q('Q1?', 1)] } } : { response: { answers: [1] } }
+    })
+    const notes = 'Enthalpy change of a reaction is the same whatever the route (Hess).'
+    const res = await worker.fetch(quizPost({ course: 'Chemistry', topic: 'Thermochemistry', notes }), env)
+    expect(res.status).toBe(200)
+    expect(calls[0].messages[0].content).toMatch(/only on the student's notes/)
+    expect(calls[0].messages.at(-1).content).toContain(notes)
+    expect(calls[1].messages.at(-1).content).toContain(notes)
+  })
+
+  it('reads notes from a PDF and sends the text back so the app can keep it', async () => {
+    let n = 0
+    const env = fakeEnv(async (model, input) => (++n === 1 ? { response: { questions: [q('Q1?', 1)] }, input } : { response: { answers: [1] } }))
+    env.AI.toMarkdown = async () => [{ format: 'markdown', data: '# Lecture 4\nGibbs free energy decides if a reaction is spontaneous.' }]
+    const res = await worker.fetch(quizPost({ topic: 'Thermochemistry', notesPdf: 'JVBERi0xLjQK' }), env)
+    const body = await res.json()
+    expect(body.response.questions).toHaveLength(1)
+    expect(body.response.notes).toContain('Gibbs free energy')
+  })
+
+  it('says so when the notes PDF has no text', async () => {
+    const env = fakeEnv(async () => ({}))
+    env.AI.toMarkdown = async () => [{ format: 'markdown', data: '  ' }]
+    expect((await worker.fetch(quizPost({ topic: 'T', notesPdf: 'JVBERi0xLjQK' }), env)).status).toBe(422)
+  })
+
   it('accepts the checker answer as a JSON string', async () => {
     let n = 0
     const env = fakeEnv(async () => (++n === 1 ? { response: { questions: [q('Q1?', 1)] } } : { response: '{"answers":[1]}' }))

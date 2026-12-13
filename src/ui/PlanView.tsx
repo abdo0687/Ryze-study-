@@ -3,6 +3,7 @@ import type { Exam, ISODate, MinuteOfDay, StudySession, StudyUnit } from '../sch
 import { dayLoads, examHeadline, groupBlocks, laterDays, nextUp, startsIn, type Block } from './agenda'
 import { courseColor } from './colors'
 import { clock, dayLabel, duration, longDayLabel, weekdayShort } from './format'
+import { ReadAloud } from './Reading'
 import { t } from '../i18n/i18n'
 
 interface Props {
@@ -206,7 +207,13 @@ function NextCard({ next, today, minute, topicOf, examOf, color, onMark, onQuiz,
         <span className="next-clock">{clock(s.startMin)}</span>
         <span className="next-in">{when}</span>
       </p>
-      <p className="next-topic">{topic}</p>
+      <p className="next-topic">
+        {topic}
+        <ReadAloud
+          label="Read this session aloud"
+          text={`${label}. ${s.kind === 'review' ? '' : course + '. '}${topic}. ${clock(s.startMin)}, ${when}. ${duration(s.endMin - s.startMin)}.`}
+        />
+      </p>
       <p className="next-meta">
         {s.date === today ? '' : `${dayLabel(s.date)}, `}
         {t('{from} to {to}, {time}', { from: clock(s.startMin), to: clock(s.endMin), time: duration(s.endMin - s.startMin) })}

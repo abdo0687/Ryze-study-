@@ -389,4 +389,13 @@ export const TR: Record<string, string> = {
   'Your plan keeps its estimates.': 'Planın tahminlerini koruyor.',
   'Your sessions take about {n} times the estimates, so your plan allows for that.': 'Çalışmaların tahminlerin yaklaşık {n} katı sürüyor, planın buna göre ayarlandı.',
   'You finish faster than the estimates, about {n} times, so your plan is shorter.': 'Tahminlerden hızlı bitiriyorsun, yaklaşık {n} katı, bu yüzden planın daha kısa.',
+  'Reading comfort': 'Okuma kolaylığı',
+  'Text size': 'Yazı boyutu',
+  Large: 'Büyük',
+  Larger: 'Daha büyük',
+  'Easier reading': 'Kolay okuma',
+  'More space between letters, words and lines.': 'Harfler, kelimeler ve satırlar arasında daha fazla boşluk.',
+  'Read aloud': 'Sesli oku',
+  'Read this session aloud': 'Bu çalışmayı sesli oku',
+  'Read the question aloud': 'Soruyu sesli oku',
 }

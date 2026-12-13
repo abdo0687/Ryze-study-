@@ -13,6 +13,8 @@ import { ExamsView } from './ui/ExamsView'
 import { FocusPanel } from './ui/FocusPanel'
 import { ComparePanel, SharePanel } from './ui/FriendsPanel'
 import { LoadChart } from './ui/LoadChart'
+import { ReadingMenu } from './ui/Reading'
+import { applyReading, loadReading, READING_KEY, saveReading, type ReadingPrefs } from './reading/reading'
 import { courseColor } from './ui/colors'
 import { newId } from './ui/format'
 import { PlanView } from './ui/PlanView'
@@ -49,6 +51,22 @@ function App() {
       /* private mode: the choice lasts until the tab closes */
     }
     setLangState(l)
+  }
+  const [reading, setReadingState] = useState<ReadingPrefs>(() => {
+    try {
+      return loadReading(localStorage.getItem(READING_KEY))
+    } catch {
+      return loadReading(null)
+    }
+  })
+  const chooseReading = (prefs: ReadingPrefs) => {
+    applyReading(prefs, document.documentElement)
+    try {
+      localStorage.setItem(READING_KEY, saveReading(prefs))
+    } catch {
+      /* private mode: the choice lasts until the tab closes */
+    }
+    setReadingState(prefs)
   }
   const [now, setNow] = useState(() => momentOf(new Date()))
   const [quizFor, setQuizFor] = useState<string | null>(null)
@@ -130,12 +148,15 @@ function App() {
             </button>
           ))}
         </nav>
+        <div className="top-tools">
+        <ReadingMenu prefs={reading} onChange={chooseReading} />
         <div className="lang" role="group" aria-label={t('Language')}>
           {LANGS.map((l) => (
             <button key={l} type="button" aria-pressed={lang === l} onClick={() => chooseLang(l)} lang={l}>
               {l === 'en' ? 'EN' : 'TR'}
             </button>
           ))}
+        </div>
         </div>
       </header>
 

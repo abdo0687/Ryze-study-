@@ -7,6 +7,7 @@ import type { Confidence } from '../scheduler'
 import type { PlanChange } from '../state/planner'
 import { duration } from './format'
 import { paceLine } from './pace'
+import { ReadAloud } from './Reading'
 import type { PaceAnswer } from '../insight/pace'
 
 const LEVELS: { value: Confidence; label: string }[] = [
@@ -229,9 +230,15 @@ export function Question({
           ))}
         </span>
       </div>
-      <h2 id="quiz-title" tabIndex={-1}>
-        {q.question}
-      </h2>
+      <div className="question-head">
+        <h2 id="quiz-title" tabIndex={-1}>
+          {q.question}
+        </h2>
+        <ReadAloud
+          label="Read the question aloud"
+          text={`${q.question} ${q.options.map((o, i) => `${'ABCDE'[i]}: ${o}.`).join(' ')}`}
+        />
+      </div>
       <ol className="options">
         {q.options.map((o, i) => {
           const state = !answered ? '' : i === q.answer ? ' is-right' : i === phase.picked ? ' is-wrong' : ''

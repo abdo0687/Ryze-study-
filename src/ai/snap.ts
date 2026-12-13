@@ -158,3 +158,13 @@ export async function fileToBase64(file: File): Promise<string> {
   for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
   return btoa(bin)
 }
+
+const squash = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
+
+/** True when two exams are on the same day and one course name holds the other, so "CHEM 101 General Chemistry" matches "General Chemistry". */
+export function sameExam(a: { course: string; date: string }, b: { course: string; date: string }): boolean {
+  if (a.date !== b.date) return false
+  const x = squash(a.course)
+  const y = squash(b.course)
+  return x.length > 0 && y.length > 0 && (x.includes(y) || y.includes(x))
+}

@@ -1,11 +1,10 @@
 import { useRef, useState } from 'react'
 import type { Exam, ISODate, WeeklyCommitment } from '../scheduler'
-import { fileToBase64, photoToDataUrl, requestSnap, snapToPlan, type SnapResult } from '../ai/snap'
+import { fileToBase64, photoToDataUrl, requestSnap, sameExam, snapToPlan, type SnapResult } from '../ai/snap'
 import { clock, dayLabel, newId, WEEKDAYS } from './format'
 
 type Added = { exams: Exam[]; commitments: WeeklyCommitment[] }
 
-const examKey = (course: string, date: ISODate) => `${course.trim().toLowerCase()}|${date}`
 
 interface ReviewProps {
   result: SnapResult
@@ -16,8 +15,8 @@ interface ReviewProps {
 
 /** What the AI read, every line ticked except exams already in the plan, for the student to check. */
 export function SnapReview({ result, existing, onAdd, onCancel }: ReviewProps) {
-  const have = new Set(existing.map((e) => examKey(e.course, e.date)))
-  const [examOn, setExamOn] = useState(() => result.exams.map((e) => !have.has(examKey(e.course, e.date))))
+  const isDup = (e: { course: string; date: string }) => existing.some((x) => sameExam(x, e))
+  const [examOn, setExamOn] = useState(() => result.exams.map((e) => !isDup(e)))
   const [classOn, setClassOn] = useState(() => result.classes.map(() => true))
   const count = examOn.filter(Boolean).length + classOn.filter(Boolean).length
   const flip = (list: boolean[], i: number) => list.map((v, j) => (j === i ? !v : v))
@@ -29,7 +28,7 @@ export function SnapReview({ result, existing, onAdd, onCancel }: ReviewProps) {
         <fieldset>
           <legend>Exams</legend>
           {result.exams.map((e, i) => {
-            const dup = have.has(examKey(e.course, e.date))
+            const dup = isDup(e)
             return (
               <label key={i} className="snap-row">
                 <input type="checkbox" checked={examOn[i]} onChange={() => setExamOn(flip(examOn, i))} />

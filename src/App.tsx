@@ -158,7 +158,7 @@ function App() {
       </main>
 
       <footer className="foot">
-        <p>Your plan stays in this browser. No account, no database. Only a syllabus you choose to split is sent to AI, and it isn't saved.</p>
+        <p>Your plan stays in this browser. No account, no database. Only what you choose to send to AI (a syllabus, a schedule photo or a topic to quiz on) leaves your device, and it isn't saved.</p>
         {state.exams.length > 0 && (
           <span className="row-actions">
             <button

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseSnap, requestSnap, snapToPlan } from './snap'
+import { parseSnap, requestSnap, snapToPlan, sameExam } from './snap'
 
 const today = '2026-12-13'
 
@@ -90,5 +90,16 @@ describe('requestSnap', () => {
     await expect(requestSnap({ pdf: 'AAAA' }, today, empty)).rejects.toThrow(/couldn't find/)
     const down = async () => new Response('{}', { status: 502 })
     await expect(requestSnap({ pdf: 'AAAA' }, today, down)).rejects.toThrow(/by hand/)
+  })
+})
+
+describe('sameExam', () => {
+  it('matches a course code prefix on the same date', () => {
+    expect(sameExam({ course: 'CHEM 101 General Chemistry', date: '2026-12-15' }, { course: 'General Chemistry', date: '2026-12-15' })).toBe(true)
+    expect(sameExam({ course: 'chem 101', date: '2026-12-15' }, { course: 'CHEM101', date: '2026-12-15' })).toBe(true)
+  })
+  it('keeps different courses or dates apart', () => {
+    expect(sameExam({ course: 'General Chemistry', date: '2026-12-16' }, { course: 'General Chemistry', date: '2026-12-15' })).toBe(false)
+    expect(sameExam({ course: 'Calculus I', date: '2026-12-15' }, { course: 'General Chemistry', date: '2026-12-15' })).toBe(false)
   })
 })

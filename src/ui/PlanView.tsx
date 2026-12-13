@@ -13,13 +13,17 @@ interface Props {
   onMark: (id: string, status: 'done' | 'missed') => void
   /** Finish a learn session with a quick check. Without it, Done just marks it done. */
   onQuiz?: (id: string) => void
+  /** Start a focus timer for a session today. */
+  onFocus?: (id: string) => void
+  /** The session a timer is running for, if any. */
+  focusingId?: string | null
 }
 
 const weekdayShort = (d: ISODate) => dayLabel(d).split(' ')[0]
 const dayNumber = (d: ISODate) => Number(d.slice(8, 10))
 
 /** The plan: what to do now, the week at a glance, and one day in detail. */
-export function PlanView({ exams, sessions, unscheduled, today, minute = 0, onMark, onQuiz }: Props) {
+export function PlanView({ exams, sessions, unscheduled, today, minute = 0, onMark, onQuiz, onFocus, focusingId = null }: Props) {
   const [picked, setPicked] = useState<ISODate | null>(null)
   const examOf = (id: string) => exams.find((e) => e.id === id)
   const topicOf = (examId: string, topicId: string | null) =>
@@ -46,7 +50,7 @@ export function PlanView({ exams, sessions, unscheduled, today, minute = 0, onMa
         <p className="home-date">{longDayLabel(today)}</p>
         <h2 id="plan-title">{examHeadline(exams, today)}</h2>
       </header>
-      <NextCard next={next} topicOf={topicOf} examOf={examOf} color={color} today={today} minute={minute} onMark={onMark} onQuiz={onQuiz} />
+      <NextCard next={next} topicOf={topicOf} examOf={examOf} color={color} today={today} minute={minute} onMark={onMark} onQuiz={onQuiz} onFocus={onFocus} focusingId={focusingId} />
 
       {loads.length > 0 && (
         <div className="strip" role="group" aria-label="Days until your last exam">
@@ -168,9 +172,11 @@ interface NextProps {
   color: (examId: string) => CSSProperties
   onMark: (id: string, status: 'done' | 'missed') => void
   onQuiz?: (id: string) => void
+  onFocus?: (id: string) => void
+  focusingId: string | null
 }
 
-function NextCard({ next, today, minute, topicOf, examOf, color, onMark, onQuiz }: NextProps) {
+function NextCard({ next, today, minute, topicOf, examOf, color, onMark, onQuiz, onFocus, focusingId }: NextProps) {
   if (!next) {
     return (
       <div className="next is-clear">
@@ -218,6 +224,11 @@ function NextCard({ next, today, minute, topicOf, examOf, color, onMark, onQuiz 
         <button type="button" className="quiet" onClick={() => onMark(s.id, 'missed')}>
           {state === 'upcoming' ? "Can't make it, move it" : 'Missed it, move it'}
         </button>
+        {onFocus && state !== 'overdue' && s.date === today && focusingId !== s.id && (
+          <button type="button" className="quiet" onClick={() => onFocus(s.id)}>
+            Start a focus timer
+          </button>
+        )}
       </div>
     </div>
   )

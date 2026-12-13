@@ -1547,3 +1547,83 @@ label.button:focus-within {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
+
+/* Focus timer */
+.focus {
+  position: sticky;
+  top: 0.5rem;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+  padding: 1rem 1.25rem;
+  border-radius: 1rem;
+  background: var(--hero);
+  color: #fff;
+  box-shadow: 0 10px 24px -14px rgb(15 30 55 / 0.6);
+}
+.focus-text p {
+  margin: 0;
+}
+.focus-kicker {
+  color: var(--hero-warn);
+  font-weight: 700;
+  font-size: var(--step--1);
+}
+.focus-topic {
+  font-weight: 700;
+  font-size: var(--step-1);
+}
+.focus-course {
+  opacity: 0.8;
+  font-size: var(--step--1);
+}
+.focus-clock {
+  margin: 0;
+  font-size: clamp(2.25rem, 8vw, 3.25rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.focus-bar {
+  grid-column: 1 / -1;
+  height: 6px;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.18);
+  overflow: hidden;
+}
+.focus-bar span {
+  display: block;
+  height: 100%;
+  width: calc(var(--done, 0) * 100%);
+  background: var(--course, var(--hero-warn));
+  transition: width 1s linear;
+}
+.focus-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.focus-actions button {
+  background: #fff;
+  color: var(--hero);
+  border-color: #fff;
+}
+.focus-actions button.quiet {
+  background: transparent;
+  color: #fff;
+  border-color: rgb(255 255 255 / 0.45);
+}
+.focus .fine {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: rgb(255 255 255 / 0.75);
+}
+@media (prefers-reduced-motion: reduce) {
+  .focus-bar span {
+    transition: none;
+  }
+}

@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { planToIcs } from './export/ics'
+import { useFocusTimer } from './focus/useFocusTimer'
 import { useReminders } from './notify/useReminders'
 import { useInstallPrompt } from './pwa'
 import { capacityCheck } from './scheduler'
@@ -7,6 +8,7 @@ import { momentOf } from './state/planner'
 import { usePlanner } from './state/usePlanner'
 import { ExamCountdown } from './ui/ExamCountdown'
 import { ExamsView } from './ui/ExamsView'
+import { FocusPanel } from './ui/FocusPanel'
 import { LoadChart } from './ui/LoadChart'
 import { courseColor } from './ui/colors'
 import { PlanView } from './ui/PlanView'
@@ -35,6 +37,16 @@ function App() {
   const [quizFor, setQuizFor] = useState<string | null>(null)
   const install = useInstallPrompt()
   const reminders = useReminders(state.sessions, state.exams, now)
+  // When a session's timer ends, finish it the usual way: the quick check for a topic, a plain done for a review.
+  const finishSession = (id: string) => {
+    const s = state.sessions.find((x) => x.id === id)
+    if (!s || s.status !== 'planned') return
+    if (s.kind === 'learn' && s.topicId) setQuizFor(id)
+    else planner.mark(id, 'done')
+  }
+  const focus = useFocusTimer(finishSession)
+  const focusSession = focus.timer ? state.sessions.find((x) => x.id === focus.timer?.sessionId) : undefined
+  const focusExam = state.exams.find((e) => e.id === focusSession?.examId)
   useEffect(() => {
     const tick = window.setInterval(() => setNow(momentOf(new Date())), 60_000)
     return () => window.clearInterval(tick)
@@ -79,6 +91,22 @@ function App() {
       </header>
 
       <main className="main">
+        {focus.timer && focusSession && focusExam && (
+          <FocusPanel
+            timer={focus.timer}
+            now={focus.now}
+            course={focusExam.course}
+            topic={focusExam.topics.find((t) => t.id === focusSession.topicId)?.name ?? `Review ${focusExam.course}`}
+            style={{ '--course': courseColor(state.exams, focusExam.id) } as CSSProperties}
+            onPause={focus.pause}
+            onResume={focus.resume}
+            onFinishEarly={() => {
+              focus.stop()
+              finishSession(focusSession.id)
+            }}
+            onStop={focus.stop}
+          />
+        )}
         {tab === 'plan' &&
           (state.exams.length === 0 ? (
             <section className="welcome" aria-labelledby="welcome-title">
@@ -122,6 +150,11 @@ function App() {
                 minute={now.minute}
                 onMark={planner.mark}
                 onQuiz={setQuizFor}
+                onFocus={(id) => {
+                  const s = state.sessions.find((x) => x.id === id)
+                  if (s) focus.start(id, s.endMin - s.startMin)
+                }}
+                focusingId={focus.timer?.sessionId ?? null}
               />
               <aside className="plan-side">
                 <ExamCountdown exams={state.exams} checks={checks} today={now.date} sessions={state.sessions} />

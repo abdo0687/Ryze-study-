@@ -8,6 +8,7 @@ import { ExamsView } from './ExamsView'
 import { LoadChart } from './LoadChart'
 import { PlanView } from './PlanView'
 import { QuizResult, SelfRating } from './QuizPanel'
+import { FocusPanel } from './FocusPanel'
 import { NotesForm } from './QuizPanel'
 import { ReminderToggle } from './ReminderToggle'
 import { SnapReview } from './SnapImport'
@@ -196,5 +197,18 @@ describe('quiz from my notes', () => {
     expect(html).toContain('Quiz me on Gas laws from my notes')
     expect(html).toContain('Use a PDF of my slides')
     expect(html).toContain('only from what you give here')
+  })
+})
+
+describe('focus panel', () => {
+  it('shows the countdown and the actions for a running timer', () => {
+    const timer = { sessionId: 's', totalMs: 50 * 60_000, endsAt: 1_000 + 50 * 60_000, pausedLeftMs: 50 * 60_000 }
+    const html = renderToStaticMarkup(
+      <FocusPanel timer={timer} now={1_000 + 10 * 60_000} course="Chemistry" topic="Gas laws" onPause={noop} onResume={noop} onFinishEarly={noop} onStop={noop} />,
+    )
+    expect(html).toContain('40:00')
+    expect(html).toContain('Gas laws')
+    expect(html).toContain('Pause')
+    expect(html).toContain('Stop timer')
   })
 })

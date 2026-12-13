@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { addDays, learnMinutes, type Confidence, type Exam, type ISODate, type Topic, type Weight } from '../scheduler'
+import { requestBreakdown, toTopics } from '../ai/breakdown'
 import { clock, dayLabel, duration, newId, parseClock } from './format'
 
 const CONFIDENCE: Record<Confidence, string> = {
@@ -124,6 +125,14 @@ function ExamForm({ draft, onChange, onSave, onCancel }: FormProps) {
         </label>
       </div>
 
+      <SyllabusSplitter
+        course={draft.course}
+        onTopics={(found) => {
+          const kept = draft.topics.filter((t) => t.name.trim() !== '')
+          set({ topics: [...kept, ...toTopics(found, draft.id, newId)] })
+        }}
+      />
+
       <fieldset className="topics">
         <legend>Topics</legend>
         {draft.topics.map((t, i) => (
@@ -178,5 +187,53 @@ function ExamForm({ draft, onChange, onSave, onCancel }: FormProps) {
         </button>
       </div>
     </form>
+  )
+}
+
+interface SplitterProps {
+  course: string
+  onTopics: (topics: Awaited<ReturnType<typeof requestBreakdown>>) => void
+}
+
+/** Optional: paste a syllabus and let AI suggest the topics and times. */
+function SyllabusSplitter({ course, onTopics }: SplitterProps) {
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState<string | null>(null)
+
+  const split = async () => {
+    setBusy(true)
+    setMessage(null)
+    try {
+      const found = await requestBreakdown(course, text)
+      onTopics(found)
+      setText('')
+      setMessage(`Added ${found.length} topics. Check the times and say how you feel about each one.`)
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : 'Something went wrong. Add the topics by hand.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <details className="splitter">
+      <summary>Split a syllabus into topics with AI</summary>
+      <label>
+        Paste the syllabus or chapter list
+        <textarea rows={6} value={text} onChange={(e) => setText(e.target.value)} placeholder="Ch 1 Matter and measurement. Ch 2 Atoms, molecules and ions..." />
+      </label>
+      <p className="hint">The text goes to Cloudflare's AI to suggest topics. It isn't saved anywhere.</p>
+      <div className="form-actions">
+        <button type="button" onClick={split} disabled={busy || text.trim() === ''}>
+          {busy ? 'Splitting...' : 'Suggest topics'}
+        </button>
+      </div>
+      {message && (
+        <p className="split-message" role="status">
+          {message}
+        </p>
+      )}
+    </details>
   )
 }

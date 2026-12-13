@@ -91,7 +91,7 @@ function App() {
       </main>
 
       <footer className="foot">
-        <p>Everything stays in this browser. No account, nothing sent anywhere.</p>
+        <p>Your plan stays in this browser. No account, no database. Only a syllabus you choose to split is sent to AI, and it isn't saved.</p>
         <span className="row-actions">
           <button type="button" className="quiet" onClick={planner.replanNow}>
             Replan from now

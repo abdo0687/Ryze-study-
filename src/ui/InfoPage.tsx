@@ -22,7 +22,7 @@ function Privacy() {
     <>
       <h2 id="info-title">{t('Privacy')}</h2>
       <p className="lede">
-        {t('Crunchless has no accounts, no database, no ads and no tracking. Your exams, classes, plan, quiz results and settings are saved only in this browser, on this device.')}
+        {t('Crunchless has no accounts, no database, no ads and no tracking. Your exams, classes, plan, quiz results, notes you quiz from and settings are saved only in this browser, on this device.')}
       </p>
       <h3>{t('What leaves your device')}</h3>
       <p>{t('Only what you send to AI, and only when you ask for it:')}</p>

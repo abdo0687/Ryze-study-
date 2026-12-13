@@ -440,7 +440,7 @@ export const TR: Record<string, string> = {
   // Privacy and help pages, offline notice
   "Privacy": "Gizlilik",
   "About and help": "Hakkında ve yardım",
-  "Crunchless has no accounts, no database, no ads and no tracking. Your exams, classes, plan, quiz results and settings are saved only in this browser, on this device.": "Crunchless'ta hesap, veritabanı, reklam ya da takip yok. Sınavların, derslerin, planın, test sonuçların ve ayarların yalnızca bu cihazda, bu tarayıcıda kaydedilir.",
+  "Crunchless has no accounts, no database, no ads and no tracking. Your exams, classes, plan, quiz results, notes you quiz from and settings are saved only in this browser, on this device.": "Crunchless'ta hesap, veritabanı, reklam ya da takip yok. Sınavların, derslerin, planın, test sonuçların, test için kullandığın notlar ve ayarların yalnızca bu cihazda, bu tarayıcıda kaydedilir.",
   "What leaves your device": "Cihazından ne çıkar",
   "Only what you send to AI, and only when you ask for it:": "Yalnızca yapay zekâya gönderdiklerin, o da sadece sen istediğinde:",
   "a syllabus you paste, to split it into topics": "konulara ayırmak için yapıştırdığın bir müfredat",

@@ -14,7 +14,9 @@
  *   timetable and reads out the exams, their topics and the weekly classes,
  *   for the student to check before anything is added. A PDF is turned into
  *   text first; a photo goes to the model as an image.
- * Nothing is stored. Every other request is served from the static build.
+ * Nothing is stored. Each connection may make AI_REQUESTS_PER_MINUTE AI
+ * requests a minute, counted in memory only. Every other request is served
+ * from the static build.
  */
 
 export const MODEL = '@cf/meta/llama-4-scout-17b-16e-instruct'
@@ -312,9 +314,44 @@ async function snap(request, env) {
   }
 }
 
+/** AI requests one connection may make in a minute. A quiz or a snap is one request. */
+export const AI_REQUESTS_PER_MINUTE = 20
+/** Largest request body taken at all: a photo or PDF a little over 3.5 MB. */
+export const MAX_BODY_BYTES = 6_000_000
+
+// Counts per connection for the current minute. Kept in this worker's memory
+// only, never stored, and dropped when the minute is over. Best effort: each
+// Cloudflare location keeps its own count.
+const recent = new Map()
+
+function overLimit(request, now = Date.now()) {
+  const ip = request.headers.get('CF-Connecting-IP')
+  if (!ip) return false
+  const minute = Math.floor(now / 60_000)
+  const seen = recent.get(ip)
+  if (!seen || seen.minute !== minute) {
+    if (recent.size > 10_000) recent.clear()
+    recent.set(ip, { minute, count: 1 })
+    return false
+  }
+  seen.count++
+  return seen.count > AI_REQUESTS_PER_MINUTE
+}
+
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url)
+    if (pathname.startsWith('/api/')) {
+      if (Number(request.headers.get('Content-Length') ?? 0) > MAX_BODY_BYTES) {
+        return json({ error: 'That is too large to send.' }, 413)
+      }
+      if (overLimit(request)) {
+        return new Response(JSON.stringify({ error: 'Too many requests just now. Try again in a minute.' }), {
+          status: 429,
+          headers: { 'Content-Type': 'application/json', 'Retry-After': '60' },
+        })
+      }
+    }
     if (pathname === '/api/breakdown') return breakdown(request, env)
     if (pathname === '/api/quiz') return quiz(request, env)
     if (pathname === '/api/snap') return snap(request, env)

@@ -12,6 +12,7 @@ In exam weeks, students don't know whether they can cover everything in the hour
 - **Does it fit?** For each exam, it compares the study hours you need with the hours you really have after classes, plans, sleep and a daily study cap. Each exam reads fits, tight or does not fit, and when it doesn't fit, Crunchless suggests low-weight topics to skip or shorten, naming the course each one belongs to.
 - **A day-by-day plan.** Weak topics first, spaced review before each exam, breaks between sessions, an hour kept free before an exam and a lighter day after one.
 - **Replan in one tap.** Mark a session done or missed and the rest of the plan moves without breaking your daily cap.
+- **A lighter plan when you fall behind.** Miss two or more sessions in a row and Today offers, in one tap, to take a quarter off each day's study and spread the rest out again. "Does it fit?" then shows honestly whether anything has to go.
 - **Learns your real pace.** After a session, one tap says whether it took less, about the same or longer than planned. Your recent answers become a pace factor that stretches or shrinks every remaining estimate, so the plan and "Does it fit?" stay honest.
 - **My week.** The next seven days as bars from waking to sleep: classes, exams, and how much study each day can still hold.
 
@@ -42,7 +43,9 @@ The planner works fully without the AI: every AI feature has a manual way to do 
 
 There are no accounts and no database. Your exams, week, plan, quiz results and mistake deck stay in your browser's storage. A backup file is saved to your own device; nothing is uploaded.
 
-The AI features send what you give them to Cloudflare Workers AI to be processed: a pasted syllabus, a photo or PDF of a syllabus or timetable, notes or slides you want a quiz from, or a course and topic name. Crunchless doesn't save any of it on a server; the answer comes back to your browser and that's it. Notes you quiz from are also kept in your browser so the next quiz on that topic can reuse them. A share link for comparing with a friend holds its data in the link itself, after the `#`, so it isn't uploaded either.
+The AI features send what you give them to Cloudflare Workers AI to be processed: a pasted syllabus, a photo or PDF of a syllabus or timetable, notes or slides you want a quiz from, or a course and topic name. Crunchless doesn't save any of it on a server; the answer comes back to your browser and that's it. Notes you quiz from are also kept in your browser so the next quiz on that topic can reuse them. A share link for comparing with a friend holds its data in the link itself, after the `#`, so it isn't uploaded either. There are no ads, analytics or cookies.
+
+To stop misuse, the AI service allows each connection 20 AI requests a minute and turns away request bodies over 6 MB. The count lives in the server's memory for that minute only. The same explanation is in the app, on the Privacy page (`/#privacy`).
 
 ## How it works
 
@@ -54,7 +57,7 @@ Around it:
 - `src/insight/` computes the readiness score, your pace and when night-before mode turns on.
 - `src/reading/` keeps the reading settings and reads text aloud.
 - `src/export/`, `src/notify/` and `src/share/` build the calendar file, the reminders and the share links.
-- `worker/_worker.js` is the one server piece: a Cloudflare Pages Function that calls Workers AI for the topic breakdown, the quiz with its double check, and reading photos and PDFs. It stores nothing.
+- `worker/_worker.js` is the one server piece: a Cloudflare Pages Function that calls Workers AI for the topic breakdown, the quiz with its double check, and reading photos and PDFs. It stores nothing, and limits how often one connection can call it.
 
 ## Run it
 
@@ -67,8 +70,8 @@ npm run build   # type-check and production build
 
 ## Stack
 
-React, TypeScript, Vite and Vitest, with 250 tests. Hosted on Cloudflare Pages, which redeploys on every push to main. The AI runs on Cloudflare Workers AI through the Pages AI binding, so no API key lives in this repo.
+React, TypeScript, Vite and Vitest, with 276 tests, including one that fails if any screen text is missing its Turkish line. Hosted on Cloudflare Pages, which redeploys on every push to main. The AI runs on Cloudflare Workers AI through the Pages AI binding, so no API key lives in this repo.
 
 ## Status
 
-Started 13 December 2026, during the hackathon. Everything above is built, tested and live. Still to come: the demo video and the Devpost write-up.
+Started 13 December 2026, during the hackathon. Everything above is built, tested and live. The app also has an About and help page (`/#help`), a share preview image and a 404 page.

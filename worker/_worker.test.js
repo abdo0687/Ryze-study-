@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import worker, { MODEL } from './_worker.js'
+import worker, { AI_REQUESTS_PER_MINUTE, MAX_BODY_BYTES, MODEL } from './_worker.js'
 
 const fakeEnv = (run) => ({
   AI: { run },
@@ -228,5 +228,40 @@ describe('worker snap', () => {
     const res = await worker.fetch(snapPost({ image: tinyJpeg, today: '2026-12-13' }), env)
     expect(res.status).toBe(502)
     expect(await res.text()).not.toContain('secret internals')
+  })
+})
+
+describe('limits against misuse', () => {
+  const from = (ip, body = { course: 'Chemistry', syllabus }) =>
+    new Request('https://crunchless.test/api/breakdown', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': ip },
+      body: JSON.stringify(body),
+    })
+  const ok = fakeEnv(async () => ({ response: { topics: [] } }))
+
+  it('turns away a connection that sends too many AI requests in a minute', async () => {
+    const statuses = []
+    for (let i = 0; i < AI_REQUESTS_PER_MINUTE + 2; i++) statuses.push((await worker.fetch(from('203.0.113.7'), ok)).status)
+    expect(statuses.slice(0, AI_REQUESTS_PER_MINUTE).every((s) => s === 200)).toBe(true)
+    expect(statuses.at(-1)).toBe(429)
+    // Someone else is not affected.
+    expect((await worker.fetch(from('203.0.113.8'), ok)).status).toBe(200)
+  })
+
+  it('refuses a body that is too large before reading it', async () => {
+    const big = new Request('https://crunchless.test/api/quiz', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Content-Length': String(MAX_BODY_BYTES + 1) },
+      body: '{}',
+    })
+    expect((await worker.fetch(big, ok)).status).toBe(413)
+  })
+
+  it('never limits the app pages', async () => {
+    for (let i = 0; i < AI_REQUESTS_PER_MINUTE + 2; i++) {
+      const res = await worker.fetch(new Request('https://crunchless.test/', { headers: { 'CF-Connecting-IP': '203.0.113.9' } }), ok)
+      expect(res.status).toBe(200)
+    }
   })
 })

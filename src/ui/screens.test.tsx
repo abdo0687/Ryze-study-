@@ -43,6 +43,16 @@ describe('screens with the demo week', () => {
     expect(html).toContain('<h3>Today</h3>')
   })
 
+  it('names the exam whose study has no free slot', () => {
+    const html = renderToStaticMarkup(
+      <PlanView exams={state.exams} sessions={state.sessions} unscheduled={state.unscheduled} today={now.date} minute={now.minute} onMark={noop} />,
+    )
+    expect(state.unscheduled.length).toBeGreaterThan(0)
+    const note = html.slice(html.indexOf('class="note"'))
+    expect(note).toContain('Systems Analysis')
+    expect(note).not.toContain('before its exam')
+  })
+
   it('exams and week screens render the demo data', () => {
     expect(renderToStaticMarkup(<ExamsView exams={state.exams} today={now.date} onSave={noop} onRemove={noop} />)).toContain('Systems Analysis')
     expect(

@@ -31,7 +31,11 @@ export function PlanView({ exams, sessions, unscheduled, today, minute = 0, onMa
   const day = picked && picked >= today && picked <= lastExam ? picked : today
   const blocks = groupBlocks(sessions.filter((s) => s.date === day))
   const next = nextUp(sessions, { date: today, minute })
-  const missingMin = unscheduled.reduce((sum, u) => sum + u.minutes, 0)
+  const missingByExam = new Map<string, number>()
+  for (const u of unscheduled) missingByExam.set(u.examId, (missingByExam.get(u.examId) ?? 0) + u.minutes)
+  const missing = [...missingByExam]
+    .map(([examId, min]) => `${duration(min)} of ${examOf(examId)?.course ?? 'exam'} study`)
+    .join(' and ')
 
   return (
     <section className="plan" aria-labelledby="plan-title">
@@ -89,9 +93,9 @@ export function PlanView({ exams, sessions, unscheduled, today, minute = 0, onMa
             ))}
           </ol>
         )}
-        {missingMin > 0 && (
+        {missing && (
           <p className="note">
-            {duration(missingMin)} of study has no free slot before its exam. Skip or shorten a topic under Does it fit, or raise your daily limit in My week.
+            No free slot before the exam for {missing}. Skip or shorten a topic under Does it fit, or raise your daily limit in My week.
           </p>
         )}
       </div>

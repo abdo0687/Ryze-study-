@@ -68,7 +68,7 @@ export function QuizPanel({ course, topic, confidence, style, onFinish, onClose 
               Quick check on {topic}
             </h2>
             <p className="quiz-wait" aria-live="polite">
-              Writing a few questions for you.
+              Writing five questions and checking the answers. This takes about 20 seconds.
             </p>
             <div className="form-actions">
               <button type="button" className="quiet" onClick={() => setPhase({ kind: 'rating', reason: null })}>

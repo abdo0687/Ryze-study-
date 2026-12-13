@@ -26,6 +26,12 @@ import { Breathing, NightPanel } from './ui/NightPanel'
 import { nightMode } from './insight/night'
 import { dueReviews } from './quiz/mistakes'
 import { ReminderToggle } from './ui/ReminderToggle'
+import { ConfirmButton } from './ui/ConfirmButton'
+import { LighterDone, LighterOffer } from './ui/LighterPanel'
+import { lighterCap, lighterOffer } from './insight/lighter'
+import { InfoPage } from './ui/InfoPage'
+import { pageFromHash, type InfoPageId } from './ui/pages'
+import { useOnline } from './pwa'
 import { SnapImport } from './ui/SnapImport'
 import { WeekView } from './ui/WeekView'
 
@@ -44,7 +50,19 @@ const TABS: [Tab, string][] = [
 function App() {
   const planner = usePlanner()
   const { state } = planner
-  const [tab, setTab] = useState<Tab>('plan')
+  const [tab, setTabState] = useState<Tab>('plan')
+  const [page, setPage] = useState<InfoPageId | null>(() => pageFromHash(window.location.hash))
+  const [examFormOpen, setExamFormOpen] = useState(false)
+  const online = useOnline()
+  const leavePage = () => {
+    setPage(null)
+    if (pageFromHash(window.location.hash)) window.history.replaceState(null, '', window.location.pathname)
+  }
+  const setTab = (next: Tab) => {
+    leavePage()
+    setExamFormOpen(false)
+    setTabState(next)
+  }
   const [lang, setLangState] = useState<Lang>(getLang)
   const chooseLang = (l: Lang) => {
     setLang(l)
@@ -93,6 +111,8 @@ function App() {
     const onHash = () => {
       const card = readShareFromHash(window.location.hash)
       if (card) setFriend(card)
+      setPage(pageFromHash(window.location.hash))
+      window.scrollTo(0, 0)
     }
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
@@ -123,6 +143,8 @@ function App() {
     const at = new Date()
     download(makeBackup(state, at), 'application/json', backupFileName(at))
   }
+  const lighter = lighterOffer(state.sessions, state.lighterAnsweredFor)
+  const [lighterDoneTo, setLighterDoneTo] = useState<number | null>(null)
   const night = nightMode(state.exams, state.mistakes, state.settings, now)
   const due = dueReviews(state.mistakes, state.exams, now).filter((d) => d.exam.id !== night?.exam.id)
   const mistakeCounts: Record<string, number> = {}
@@ -148,8 +170,8 @@ function App() {
             <button
               key={id}
               type="button"
-              className={`tab${tab === id ? ' is-active' : ''}`}
-              aria-current={tab === id ? 'page' : undefined}
+              className={`tab${tab === id && !page ? ' is-active' : ''}`}
+              aria-current={tab === id && !page ? 'page' : undefined}
               onClick={() => setTab(id)}
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -172,6 +194,12 @@ function App() {
       </header>
 
       <main className="main">
+        {!online && (
+          <p className="offline" role="status">
+            {t("You're offline. Your plan still works. Reading a file and making a quiz need a connection.")}
+          </p>
+        )}
+        {page && <InfoPage page={page} onBack={leavePage} />}
         {focus.timer && focusSession && focusExam && (
           <FocusPanel
             timer={focus.timer}
@@ -188,13 +216,31 @@ function App() {
             onStop={focus.stop}
           />
         )}
-        {tab === 'plan' &&
+        {!page && tab === 'plan' &&
           (state.exams.length === 0 ? (
             <section className="welcome" aria-labelledby="welcome-title">
               <h2 id="welcome-title">{t('Exam week, without the all-nighters.')}</h2>
               <p className="lede">
                 {t("Crunchless checks whether your revision fits the hours you really have, tells you what to drop if it doesn't, and plans each day. Miss a session and it quietly moves.")}
               </p>
+              <SnapImport today={now.date} existing={state.exams} onAdd={planner.addMany} compact />
+              <div className="form-actions start-alt">
+                <button
+                  type="button"
+                  className="quiet"
+                  onClick={() => {
+                    setTab('exams')
+                    setExamFormOpen(true)
+                  }}
+                >
+                  {t('Type in my first exam')}
+                </button>
+                <button type="button" className="quiet" onClick={planner.loadDemo}>
+                  {t('Try a demo week')}
+                </button>
+              </div>
+              <p className="fine">{t('No account. Your plan stays in this browser.')}</p>
+              <h3 className="steps-title">{t('How it works')}</h3>
               <ol className="steps">
                 <li>
                   <strong>{t('Add your exams')}</strong>
@@ -209,19 +255,22 @@ function App() {
                   <span>{t('One session at a time. Mark it done or missed and the rest adjusts.')}</span>
                 </li>
               </ol>
-              <SnapImport today={now.date} existing={state.exams} onAdd={planner.addMany} compact />
-              <div className="form-actions">
-                <button type="button" className="quiet" onClick={() => setTab('exams')}>
-                  {t('Type in my first exam')}
-                </button>
-                <button type="button" className="quiet" onClick={planner.loadDemo}>
-                  {t('Try a demo week')}
-                </button>
-              </div>
-              <p className="fine">{t('No account. Your plan stays in this browser.')}</p>
             </section>
           ) : (
             <>
+              {lighter && (
+                <LighterOffer
+                  missed={lighter.missed}
+                  fromMin={state.settings.dailyCapMin}
+                  toMin={lighterCap(state.settings.dailyCapMin)}
+                  onLighter={() => {
+                    setLighterDoneTo(lighterCap(state.settings.dailyCapMin))
+                    planner.makeLighter(lighter.lastMissedId)
+                  }}
+                  onNotNow={() => planner.skipLighter(lighter.lastMissedId)}
+                />
+              )}
+              {!lighter && lighterDoneTo !== null && <LighterDone toMin={lighterDoneTo} onClose={() => setLighterDoneTo(null)} />}
               {night && (
                 <NightPanel
                   night={night}
@@ -287,12 +336,19 @@ function App() {
             </div>
             </>
           ))}
-        {tab === 'exams' && (
-          <ExamsView exams={state.exams} today={now.date} onSave={planner.saveExam} onRemove={planner.removeExam}>
+        {!page && tab === 'exams' && (
+          <ExamsView
+            key={examFormOpen ? 'new' : 'list'}
+            startOpen={examFormOpen}
+            exams={state.exams}
+            today={now.date}
+            onSave={planner.saveExam}
+            onRemove={planner.removeExam}
+          >
             <SnapImport today={now.date} existing={state.exams} onAdd={planner.addMany} />
           </ExamsView>
         )}
-        {tab === 'week' && (
+        {!page && tab === 'week' && (
           <WeekView
             settings={state.settings}
             commitments={state.commitments}
@@ -304,12 +360,17 @@ function App() {
             onRemoveCommitment={planner.removeCommitment}
           />
         )}
-        {tab === 'week' && <BackupPanel onSave={saveBackup} onRestore={planner.restore} />}
+        {!page && tab === 'week' && <BackupPanel onSave={saveBackup} onRestore={planner.restore} />}
       </main>
 
       <footer className="foot">
-        <p>{t('Your plan stays in this browser. No account, no database. Only what you send to AI leaves your device: a syllabus, a photo or PDF of your schedule, notes you quiz from, or a topic name. It goes to Cloudflare Workers AI to be processed, and Crunchless doesn\'t save it.')}</p>
-        {state.exams.length > 0 && (
+        <p>
+          {t('No account. Your plan stays in this browser.')}{' '}
+          <a href="#privacy">{t('Privacy')}</a>
+          {' · '}
+          <a href="#help">{t('About and help')}</a>
+        </p>
+        {state.exams.length > 0 && !page && (
           <span className="row-actions">
             <button
               type="button"
@@ -317,22 +378,22 @@ function App() {
               onClick={() => {
                 planner.loadDemo()
                 setTab('plan')
+                window.scrollTo(0, 0)
               }}
             >
               {t('Load demo week')}
             </button>
-            <button
-              type="button"
+            <ConfirmButton
               className="quiet small danger"
-              onClick={() => {
-                if (window.confirm(t('Delete all exams, classes and the plan from this browser?'))) {
-                  planner.reset()
-                  setTab('plan')
-                }
+              label={t('Clear everything')}
+              question={t('Delete all exams, classes and the plan from this browser?')}
+              confirmLabel={t('Delete everything')}
+              onConfirm={() => {
+                planner.reset()
+                setTab('plan')
+                window.scrollTo(0, 0)
               }}
-            >
-              {t('Clear everything')}
-            </button>
+            />
           </span>
         )}
       </footer>

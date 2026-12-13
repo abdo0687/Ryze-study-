@@ -1,6 +1,6 @@
 // Crunchless offline support. Pages load from the network when it is there
 // and from the cache when it is not. AI calls (/api/) always go to the network.
-const CACHE = 'crunchless-v1'
+const CACHE = 'crunchless-v2'
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/manifest.webmanifest', '/icon-192.png'])))
@@ -23,8 +23,11 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone()
-          caches.open(CACHE).then((c) => c.put('/', copy))
+          // Keep only the real app page, never a 404 page, as the offline copy.
+          if (res.ok && url.pathname === '/') {
+            const copy = res.clone()
+            caches.open(CACHE).then((c) => c.put('/', copy))
+          }
           return res
         })
         .catch(() => caches.match('/')),

@@ -2250,3 +2250,120 @@ label.button:focus-within {
     width: auto;
   }
 }
+
+/* Asking before a delete */
+
+.confirm {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.confirm-q {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+button.danger-solid {
+  background: var(--over);
+  border-color: var(--over);
+  color: var(--accent-ink);
+}
+
+/* First run: the ways to start sit together near the top */
+
+.welcome .start-alt {
+  margin-top: 0.25rem;
+}
+
+.welcome .start-alt button {
+  flex: 1 1 12rem;
+}
+
+.steps-title {
+  margin-top: 2rem;
+  font-size: var(--step-1);
+}
+
+/* Offline notice */
+
+.offline {
+  margin: 0 0 1rem;
+  padding: 0.65rem 0.9rem;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+/* Privacy and help */
+
+.info {
+  max-width: 42rem;
+  padding: 0.5rem 0 1rem;
+}
+
+.info .back {
+  margin-bottom: 1rem;
+}
+
+.info h3 {
+  margin-top: 1.75rem;
+  font-size: var(--step-1);
+}
+
+.info ul {
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.faq {
+  display: grid;
+  gap: 1rem;
+  margin: 0.5rem 0 1.5rem;
+}
+
+.faq dt {
+  font-weight: 700;
+}
+
+.faq dd {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+}
+
+.foot a,
+.info a {
+  color: var(--accent);
+  text-underline-offset: 0.15em;
+}
+
+/* Lighter plan after missed sessions */
+
+.lighter {
+  margin: 0 0 1.25rem;
+  padding: 1rem 1.15rem;
+  border-radius: var(--radius);
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--tight);
+  display: grid;
+  gap: 0.6rem;
+}
+
+.lighter h2 {
+  font-size: var(--step-1);
+  margin: 0;
+}
+
+.lighter p {
+  margin: 0;
+  max-width: 40rem;
+}
+
+.lighter.is-done {
+  border-left-color: var(--fits);
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}

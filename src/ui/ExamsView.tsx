@@ -1,8 +1,9 @@
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { t } from '../i18n/i18n'
 import { addDays, learnMinutes, type Confidence, type Exam, type ISODate, type Topic, type Weight } from '../scheduler'
 import { requestBreakdown, toTopics } from '../ai/breakdown'
 import { courseColor } from './colors'
+import { ConfirmButton } from './ConfirmButton'
 import { clock, dayLabel, duration, newId, parseClock } from './format'
 
 const CONFIDENCE: Record<Confidence, string> = {
@@ -30,15 +31,18 @@ interface Props {
   onRemove: (id: string) => void
   /** Shown under the intro, such as the snap-a-schedule box. */
   children?: ReactNode
+  /** Open a blank exam form straight away, as from the first-run screen. */
+  startOpen?: boolean
 }
 
-export function ExamsView({ exams, today, onSave, onRemove, children }: Props) {
-  const [draft, setDraft] = useState<Exam | null>(null)
+const blankExam = (today: ISODate): Exam => {
+  const id = newId()
+  return { id, course: '', date: addDays(today, 3), startMin: 10 * 60, durationMin: 120, topics: [blankTopic(id)] }
+}
 
-  const startNew = () => {
-    const id = newId()
-    setDraft({ id, course: '', date: addDays(today, 3), startMin: 10 * 60, durationMin: 120, topics: [blankTopic(id)] })
-  }
+export function ExamsView({ exams, today, onSave, onRemove, children, startOpen = false }: Props) {
+  const [draft, setDraft] = useState<Exam | null>(() => (startOpen ? blankExam(today) : null))
+  const startNew = () => setDraft(blankExam(today))
 
   return (
     <section className="exams" aria-labelledby="exams-title">
@@ -83,9 +87,12 @@ export function ExamsView({ exams, today, onSave, onRemove, children }: Props) {
                 <button type="button" className="quiet" onClick={() => setDraft(structuredClone(e))}>
                   {t('Edit')}
                 </button>
-                <button type="button" className="quiet danger" onClick={() => onRemove(e.id)}>
-                  {t('Delete')}
-                </button>
+                <ConfirmButton
+                  label={t('Delete')}
+                  question={t('Delete {course} and its topics?', { course: e.course || t('Untitled exam') })}
+                  confirmLabel={t('Delete exam')}
+                  onConfirm={() => onRemove(e.id)}
+                />
               </span>
             </li>
           ),
@@ -94,6 +101,7 @@ export function ExamsView({ exams, today, onSave, onRemove, children }: Props) {
       {draft ? (
         <ExamForm
           draft={draft}
+          focusFirst={startOpen && exams.length === 0}
           onChange={setDraft}
           onCancel={() => setDraft(null)}
           onSave={() => {
@@ -111,13 +119,20 @@ export function ExamsView({ exams, today, onSave, onRemove, children }: Props) {
 }
 
 interface FormProps {
+  focusFirst?: boolean
   draft: Exam
   onChange: (e: Exam) => void
   onSave: () => void
   onCancel: () => void
 }
 
-function ExamForm({ draft, onChange, onSave, onCancel }: FormProps) {
+function ExamForm({ draft, onChange, onSave, onCancel, focusFirst = false }: FormProps) {
+  const course = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (!focusFirst) return
+    course.current?.scrollIntoView({ block: 'center' })
+    course.current?.focus({ preventScroll: true })
+  }, [focusFirst])
   const set = (patch: Partial<Exam>) => onChange({ ...draft, ...patch })
   const setTopic = (id: string, patch: Partial<Topic>) =>
     set({ topics: draft.topics.map((tp) => (tp.id === id ? { ...tp, ...patch } : tp)) })
@@ -133,7 +148,7 @@ function ExamForm({ draft, onChange, onSave, onCancel }: FormProps) {
       <div className="fields">
         <label className="wide">
           {t('Course')}
-          <input required value={draft.course} onChange={(e) => set({ course: e.target.value })} placeholder={t('General Chemistry')} />
+          <input ref={course} required value={draft.course} onChange={(e) => set({ course: e.target.value })} placeholder={t('General Chemistry')} />
         </label>
         <label>
           {t('Date')}

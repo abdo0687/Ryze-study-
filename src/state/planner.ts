@@ -16,6 +16,7 @@ import {
 } from '../scheduler'
 import { keepLiveMistakes, type Mistake } from '../quiz/mistakes'
 import { PACE_RATIO, paceFactorFrom, type PaceAnswer } from '../insight/pace'
+import { lighterCap } from '../insight/lighter'
 import { t } from '../i18n/i18n'
 
 /** Everything the app keeps in the browser. */
@@ -31,6 +32,8 @@ export interface PlannerState {
   mistakes: Mistake[]
   /** Time actually needed per planned minute, one entry per answered session. */
   paceLog: number[]
+  /** The last missed session the student already answered the lighter-plan offer about. */
+  lighterAnsweredFor: string | null
 }
 
 export type Moment = PlannerInput['from']
@@ -45,6 +48,7 @@ export const emptyState = (): PlannerState => ({
   unscheduled: [],
   mistakes: [],
   paceLog: [],
+  lighterAnsweredFor: null,
 })
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
@@ -70,6 +74,7 @@ export function loadState(raw: string | null): PlannerState {
     unscheduled: listOr<StudyUnit>(data.unscheduled),
     mistakes: listOr<Mistake>(data.mistakes),
     paceLog: listOr<unknown>(data.paceLog).filter((n): n is number => typeof n === 'number' && Number.isFinite(n)),
+    lighterAnsweredFor: typeof data.lighterAnsweredFor === 'string' ? data.lighterAnsweredFor : null,
   }
 }
 
@@ -161,6 +166,21 @@ export function recordPace(state: PlannerState, answer: PaceAnswer, now: Moment)
   const settings = { ...state.settings, paceFactor: paceFactorFrom(paceLog) }
   return withPlan({ ...state, paceLog, settings }, now)
 }
+
+/**
+ * After a run of missed sessions: a quarter off the daily study limit, and the
+ * rest of the plan spread out again. `answeredFor` stops the same run asking twice.
+ */
+export function makeLighter(state: PlannerState, answeredFor: string, now: Moment): PlannerState {
+  const settings = { ...state.settings, dailyCapMin: lighterCap(state.settings.dailyCapMin) }
+  return withPlan({ ...state, settings, lighterAnsweredFor: answeredFor }, now)
+}
+
+/** The student said not now: keep the plan, and don't ask again about this run. */
+export const skipLighter = (state: PlannerState, answeredFor: string): PlannerState => ({
+  ...state,
+  lighterAnsweredFor: answeredFor,
+})
 
 /** How the planned time for one topic (or an exam's review) changed. */
 export interface PlanChange {

@@ -10,7 +10,9 @@ import {
   finishSession,
   recordPace,
   loadState,
+  makeLighter,
   markSession,
+  skipLighter,
   momentOf,
   planChanges,
   saveState,
@@ -77,6 +79,9 @@ export function usePlanner() {
     saveSettings: (settings: Settings) => update((s) => ({ ...s, settings })),
     mark: (id: string, status: 'done' | 'missed') =>
       setState((s) => markSession(s, id, status, now())),
+    /** After a run of missed sessions: a quarter off each day, and the rest spread out again. */
+    makeLighter: (answeredFor: string) => setState((s) => makeLighter(s, answeredFor, now())),
+    skipLighter: (answeredFor: string) => setState((s) => skipLighter(s, answeredFor)),
     /** Mark a session done after a quiz or self-rating; returns how the rest of the plan moved. */
     finish: (id: string, confidence: Confidence | null): PlanChange[] => {
       const after = finishSession(state, id, confidence, now())

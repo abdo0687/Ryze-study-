@@ -13,6 +13,8 @@ import {
   saveState,
   withPlan,
   type PlannerState,
+  makeLighter,
+  skipLighter,
 } from './planner'
 
 const h = (hours: number, minutes = 0) => hours * 60 + minutes
@@ -212,5 +214,28 @@ describe('recordPace', () => {
   it('reads an older save without pace answers', () => {
     const old = JSON.stringify({ ...emptyState(), paceLog: undefined })
     expect(loadState(old).paceLog).toEqual([])
+  })
+})
+
+describe('lighter plan', () => {
+  const planned = withPlan({ ...emptyState(), exams: [exam], settings: { ...DEFAULT_SETTINGS, dailyCapMin: 240 } }, now)
+
+  it('takes a quarter off the daily limit and remembers the answer', () => {
+    const after = makeLighter(planned, 'missed-2', now)
+    expect(after.settings.dailyCapMin).toBe(180)
+    expect(after.lighterAnsweredFor).toBe('missed-2')
+    expect(after.sessions.length).toBeGreaterThan(0)
+  })
+
+  it('keeps the limit when the student says not now', () => {
+    const after = skipLighter(planned, 'missed-2')
+    expect(after.settings.dailyCapMin).toBe(240)
+    expect(after.lighterAnsweredFor).toBe('missed-2')
+  })
+
+  it('keeps the answer across a reload', () => {
+    const saved = saveState(makeLighter(planned, 'missed-2', now))
+    expect(loadState(saved).lighterAnsweredFor).toBe('missed-2')
+    expect(loadState('{}').lighterAnsweredFor).toBeNull()
   })
 })

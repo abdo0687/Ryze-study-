@@ -52,6 +52,7 @@ export function ExamsView({ exams, today, onSave, onRemove, children, startOpen 
       </p>
       {children}
       {exams.length === 0 && !draft && <p className="empty">{t('No exams yet.')}</p>}
+      {exams.length > 0 && (
       <ul className="exam-list">
         {exams.map((e) =>
           draft?.id === e.id ? null : (
@@ -98,6 +99,7 @@ export function ExamsView({ exams, today, onSave, onRemove, children, startOpen 
           ),
         )}
       </ul>
+      )}
       {draft ? (
         <ExamForm
           draft={draft}

@@ -62,6 +62,7 @@ function App() {
     leavePage()
     setExamFormOpen(false)
     setTabState(next)
+    window.scrollTo(0, 0)
   }
   const [lang, setLangState] = useState<Lang>(getLang)
   const chooseLang = (l: Lang) => {

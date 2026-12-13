@@ -4,6 +4,7 @@ import {
   learnMinutes,
   replan,
   type Commitment,
+  type Confidence,
   type CutSuggestion,
   type Exam,
   type ISODate,
@@ -112,4 +113,69 @@ export function applyCut(state: PlannerState, cut: CutSuggestion, now: Moment): 
     }
   })
   return withPlan({ ...state, exams }, now)
+}
+
+/**
+ * Finish a session, optionally with what a quiz or self-rating showed about
+ * its topic. A new confidence changes how much time the topic still needs,
+ * so the rest of the week is replanned around it.
+ */
+export function finishSession(
+  state: PlannerState,
+  id: string,
+  confidence: Confidence | null,
+  now: Moment,
+): PlannerState {
+  const session = state.sessions.find((s) => s.id === id)
+  const exams =
+    confidence === null || !session?.topicId
+      ? state.exams
+      : state.exams.map((exam) =>
+          exam.id !== session.examId
+            ? exam
+            : { ...exam, topics: exam.topics.map((t) => (t.id === session.topicId ? { ...t, confidence } : t)) },
+        )
+  const sessions = state.sessions.map((s) => (s.id === id ? { ...s, status: 'done' as const } : s))
+  return withPlan({ ...state, exams, sessions }, now)
+}
+
+/** How the planned time for one topic (or an exam's review) changed. */
+export interface PlanChange {
+  examId: string
+  /** `null` for review sessions. */
+  topicId: string | null
+  name: string
+  deltaMin: number
+}
+
+/**
+ * Compare two plans: planned minutes added or removed per topic. Sessions
+ * finished in between are left out, so only real changes to the rest of the
+ * week show up.
+ */
+export function planChanges(before: PlannerState, after: PlannerState): PlanChange[] {
+  const finished = new Set(after.sessions.filter((s) => s.status !== 'planned').map((s) => s.id))
+  const key = (examId: string, topicId: string | null) => `${examId}|${topicId ?? ''}`
+  const totals = new Map<string, { examId: string; topicId: string | null; delta: number }>()
+  const add = (list: StudySession[], sign: 1 | -1) => {
+    for (const s of list) {
+      if (s.status !== 'planned' || finished.has(s.id) && sign === -1) continue
+      const k = key(s.examId, s.topicId)
+      const entry = totals.get(k) ?? { examId: s.examId, topicId: s.topicId, delta: 0 }
+      entry.delta += sign * (s.endMin - s.startMin)
+      totals.set(k, entry)
+    }
+  }
+  add(before.sessions, -1)
+  add(after.sessions, 1)
+
+  const nameOf = (examId: string, topicId: string | null) => {
+    const exam = after.exams.find((e) => e.id === examId) ?? before.exams.find((e) => e.id === examId)
+    if (topicId === null) return `Review for ${exam?.course ?? 'an exam'}`
+    return exam?.topics.find((t) => t.id === topicId)?.name ?? 'A removed topic'
+  }
+  return [...totals.values()]
+    .filter((t) => t.delta !== 0)
+    .map((t) => ({ examId: t.examId, topicId: t.topicId, name: nameOf(t.examId, t.topicId), deltaMin: t.delta }))
+    .sort((a, b) => Math.abs(b.deltaMin) - Math.abs(a.deltaMin))
 }

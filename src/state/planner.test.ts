@@ -3,9 +3,11 @@ import { DEFAULT_SETTINGS, type Exam } from '../scheduler'
 import {
   applyCut,
   emptyState,
+  finishSession,
   loadState,
   markSession,
   momentOf,
+  planChanges,
   saveState,
   withPlan,
   type PlannerState,
@@ -88,5 +90,58 @@ describe('applyCut', () => {
     // leaves 200, so its base drops to 160.
     const after = applyCut(base, { examId: 'A', topicId: 't1', action: 'trim', minutesSaved: 50 }, now)
     expect(after.exams[0].topics[0].baseMinutes).toBe(160)
+  })
+})
+
+describe('finishSession', () => {
+  const planned = () => withPlan({ ...emptyState(), exams: [exam] }, now)
+  const firstLearn = (s: PlannerState, topicId: string) =>
+    s.sessions.find((x) => x.topicId === topicId && x.kind === 'learn' && x.status === 'planned')!
+  const plannedMinutes = (s: PlannerState, topicId: string) =>
+    s.sessions.filter((x) => x.topicId === topicId && x.status === 'planned').reduce((m, x) => m + x.endMin - x.startMin, 0)
+
+  it('marks the session done and stores the new confidence of its topic', () => {
+    const before = planned()
+    const session = firstLearn(before, 't1')
+    const after = finishSession(before, session.id, 4, now)
+    expect(after.sessions.find((x) => x.id === session.id)?.status).toBe('done')
+    expect(after.exams[0].topics.find((t) => t.id === 't1')?.confidence).toBe(4)
+    expect(after.exams[0].topics.find((t) => t.id === 't2')?.confidence).toBe(4)
+  })
+
+  it('gives a topic more time when the quiz shows it is weaker than rated', () => {
+    const before = planned()
+    const session = firstLearn(before, 't2')
+    const same = finishSession(before, session.id, null, now)
+    const weaker = finishSession(before, session.id, 2, now)
+    expect(plannedMinutes(weaker, 't2')).toBeGreaterThan(plannedMinutes(same, 't2'))
+  })
+
+  it('only marks the session done when there is no new confidence', () => {
+    const before = planned()
+    const session = firstLearn(before, 't1')
+    const after = finishSession(before, session.id, null, now)
+    expect(after.exams).toEqual(before.exams)
+    expect(after.sessions.find((x) => x.id === session.id)?.status).toBe('done')
+  })
+})
+
+describe('planChanges', () => {
+  it('lists, per topic, how many planned minutes were added or removed', () => {
+    const before = withPlan({ ...emptyState(), exams: [exam] }, now)
+    const session = before.sessions.find((x) => x.topicId === 't2' && x.status === 'planned')!
+    const after = finishSession(before, session.id, 2, now)
+    const changes = planChanges(before, after)
+    const gases = changes.find((c) => c.topicId === 't2')
+    expect(gases?.name).toBe('Gases')
+    expect(gases!.deltaMin).toBeGreaterThan(0)
+    expect(changes.every((c) => c.deltaMin !== 0)).toBe(true)
+  })
+
+  it('does not count the finished session itself as a change', () => {
+    const before = withPlan({ ...emptyState(), exams: [exam] }, now)
+    const session = before.sessions.find((x) => x.topicId === 't1' && x.status === 'planned')!
+    const after = finishSession(before, session.id, null, now)
+    expect(planChanges(before, after).find((c) => c.topicId === 't1')).toBeUndefined()
   })
 })

@@ -54,3 +54,47 @@ describe('worker', () => {
     expect(await res.text()).not.toContain('secret internals')
   })
 })
+
+const quizPost = (body) =>
+  new Request('https://crunchless.test/api/quiz', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: typeof body === 'string' ? body : JSON.stringify(body),
+  })
+
+describe('worker quiz', () => {
+  it('asks the model for questions on the topic and returns its answer', async () => {
+    let call
+    const quiz = { questions: [{ question: 'Q?', options: ['a', 'b'], answer: 0, explain: 'x' }] }
+    const env = fakeEnv(async (model, input) => {
+      call = { model, input }
+      return { response: quiz }
+    })
+    const res = await worker.fetch(quizPost({ course: 'Chemistry', topic: "Hess's law" }), env)
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ response: quiz })
+    expect(call.model).toBe(MODEL)
+    expect(call.input.response_format.json_schema.required).toEqual(['questions'])
+    expect(call.input.messages.at(-1).content).toContain("Hess's law")
+    expect(call.input.messages.at(-1).content).toContain('Chemistry')
+  })
+
+  it('rejects anything but a POST with a topic of sensible length', async () => {
+    const env = fakeEnv(async () => {
+      throw new Error('should not be called')
+    })
+    expect((await worker.fetch(new Request('https://crunchless.test/api/quiz'), env)).status).toBe(405)
+    expect((await worker.fetch(quizPost('not json'), env)).status).toBe(400)
+    expect((await worker.fetch(quizPost({ topic: '  ' }), env)).status).toBe(400)
+    expect((await worker.fetch(quizPost({ topic: 'x'.repeat(121) }), env)).status).toBe(400)
+  })
+
+  it('answers 502 without details when the model fails', async () => {
+    const env = fakeEnv(async () => {
+      throw new Error('secret internals')
+    })
+    const res = await worker.fetch(quizPost({ topic: 'Gas laws' }), env)
+    expect(res.status).toBe(502)
+    expect(await res.text()).not.toContain('secret internals')
+  })
+})

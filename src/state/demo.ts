@@ -5,8 +5,9 @@ const h = (hours: number, minutes = 0) => hours * 60 + minutes
 
 /**
  * A made-up midterm week, placed relative to today so the demo always works:
- * two exams close together and a normal class timetable. It is a little
- * overloaded on purpose, so the capacity check has something to say.
+ * two exams close together and a normal class timetable. The first exam is
+ * tight and the second does not quite fit, so the capacity check has
+ * something to say and a suggested cut to offer.
  */
 export function demoState(today: Date): PlannerState {
   const { date } = momentOf(today)
@@ -32,16 +33,16 @@ export function demoState(today: Date): PlannerState {
     exams: [
       exam('demo-chem', 'General Chemistry', 2, h(18, 30), [
         ['Atomic structure', 90, 4, 2],
-        ['Chemical bonding', 150, 2, 3],
-        ['Stoichiometry', 120, 3, 3],
-        ['Gas laws', 90, 2, 2],
-        ['Thermochemistry', 120, 1, 2],
+        ['Chemical bonding', 120, 2, 3],
+        ['Stoichiometry', 90, 3, 3],
+        ['Gas laws', 60, 2, 2],
+        ['Thermochemistry', 60, 1, 2],
         ['Nomenclature', 60, 5, 1],
       ]),
       exam('demo-sys', 'Systems Analysis', 5, h(10), [
         ['Requirements gathering', 90, 3, 2],
-        ['Use case modelling', 120, 2, 3],
-        ['Data flow diagrams', 120, 2, 3],
+        ['Use case modelling', 90, 2, 3],
+        ['Data flow diagrams', 90, 2, 3],
         ['Feasibility study', 60, 4, 1],
         ['ER diagrams', 90, 3, 2],
       ]),

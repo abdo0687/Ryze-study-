@@ -63,20 +63,43 @@ const quizPost = (body) =>
   })
 
 describe('worker quiz', () => {
-  it('asks the model for questions on the topic and returns its answer', async () => {
-    let call
-    const quiz = { questions: [{ question: 'Q?', options: ['a', 'b'], answer: 0, explain: 'x' }] }
+  const q = (question, answer) => ({ question, options: ['a', 'b', 'c', 'd'], answer, explain: 'x' })
+
+  it('writes questions, has them answered blind, and keeps only the ones both agree on', async () => {
+    const calls = []
+    const written = { questions: [q('Q1?', 1), q('Q2?', 0), q('Q3?', 3), q('Q4?', 2)] }
     const env = fakeEnv(async (model, input) => {
-      call = { model, input }
-      return { response: quiz }
+      calls.push({ model, input })
+      return calls.length === 1 ? { response: written } : { response: { answers: [1, 2, 3, 2] } }
     })
     const res = await worker.fetch(quizPost({ course: 'Chemistry', topic: "Hess's law" }), env)
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ response: quiz })
-    expect(call.model).toBe(MODEL)
-    expect(call.input.response_format.json_schema.required).toEqual(['questions'])
-    expect(call.input.messages.at(-1).content).toContain("Hess's law")
-    expect(call.input.messages.at(-1).content).toContain('Chemistry')
+    expect(await res.json()).toEqual({ response: { questions: [q('Q1?', 1), q('Q3?', 3), q('Q4?', 2)] } })
+    expect(calls).toHaveLength(2)
+    expect(calls[0].input.response_format.json_schema.required).toEqual(['questions'])
+    expect(calls[0].input.messages.at(-1).content).toContain("Hess's law")
+    expect(calls[0].input.messages.at(-1).content).toContain('Chemistry')
+    // The checker sees the options but never the answer key.
+    const checkPrompt = calls[1].input.messages.at(-1).content
+    expect(checkPrompt).toContain('Q2?')
+    expect(checkPrompt).not.toContain('explain')
+    expect(JSON.stringify(calls[1].input)).not.toContain('"answer"')
+  })
+
+  it('accepts the checker answer as a JSON string', async () => {
+    let n = 0
+    const env = fakeEnv(async () => (++n === 1 ? { response: { questions: [q('Q1?', 1)] } } : { response: '{"answers":[1]}' }))
+    const res = await worker.fetch(quizPost({ topic: 'Gas laws' }), env)
+    expect((await res.json()).response.questions).toHaveLength(1)
+  })
+
+  it('answers 502 when the check fails, so no unchecked answer key reaches a student', async () => {
+    let n = 0
+    const env = fakeEnv(async () => {
+      if (++n === 1) return { response: { questions: [q('Q1?', 1)] } }
+      throw new Error('checker down')
+    })
+    expect((await worker.fetch(quizPost({ topic: 'Gas laws' }), env)).status).toBe(502)
   })
 
   it('rejects anything but a POST with a topic of sensible length', async () => {

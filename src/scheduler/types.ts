@@ -88,7 +88,8 @@ export type SessionStatus = 'planned' | 'done' | 'missed'
 export interface StudySession {
   id: string
   examId: string
-  topicId: string
+  /** The topic studied; `null` for a review session covering the whole exam. */
+  topicId: string | null
   kind: SessionKind
   date: ISODate
   startMin: MinuteOfDay

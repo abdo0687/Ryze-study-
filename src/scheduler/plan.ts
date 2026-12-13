@@ -1,0 +1,199 @@
+import { byStart, hasStarted } from './capacity'
+import { addDays, daysBetween } from './dates'
+import { examDemand, learnMinutes } from './demand'
+import { dayCap, freeIntervals, sessionSlots, type DayContext } from './supply'
+import type {
+  Exam,
+  ISODate,
+  MinuteOfDay,
+  PlannerInput,
+  SessionKind,
+  StudySession,
+  Topic,
+} from './types'
+
+/** A piece of study still to be placed. */
+export interface StudyUnit {
+  examId: string
+  /** `null` for review, which covers the whole exam. */
+  topicId: string | null
+  kind: SessionKind
+  minutes: number
+  /** Review only: the first day it may be placed (spaced review). */
+  earliestDate?: ISODate
+}
+
+export interface PlanResult {
+  /** Planned sessions in time order. */
+  sessions: StudySession[]
+  /** What could not fit before its exam. Empty when the plan is complete. */
+  unscheduled: StudyUnit[]
+}
+
+/** Spaced review: days before the exam each review block is placed. */
+export const REVIEW_DAYS_BEFORE = [3, 1] as const
+
+interface Slot {
+  date: ISODate
+  startMin: MinuteOfDay
+  endMin: MinuteOfDay
+}
+
+interface ExamWork {
+  exam: Exam
+  /** Learn units, weakest topic first. */
+  learn: (StudyUnit & { topic: Topic })[]
+  review: StudyUnit[]
+  /**
+   * Capacity left on the days before this exam's day, from slot i on.
+   * Slack is measured against it, so learning aims to be done by the eve of
+   * the exam and the exam-day morning stays for review and catch-up.
+   */
+  capLeft: number[]
+}
+
+const roundUpTo5 = (min: number) => Math.ceil(min / 5) * 5
+
+/** Weakest first: lowest confidence, then highest weight, then id. */
+const weakestFirst = (a: Topic, b: Topic) =>
+  a.confidence - b.confidence || b.weight - a.weight || a.id.localeCompare(b.id)
+
+const slotBefore = (slot: Slot, exam: Exam) =>
+  slot.date < exam.date || (slot.date === exam.date && slot.endMin <= exam.startMin)
+
+/** Every study slot from the start moment until the last exam, in time order. */
+function allSlots(input: PlannerInput, lastDate: ISODate): Slot[] {
+  const ctx: DayContext = input
+  const slots: Slot[] = []
+  const days = daysBetween(input.from.date, lastDate)
+  for (let i = 0; i <= days; i++) {
+    const date = addDays(input.from.date, i)
+    const free = freeIntervals(date, ctx, {
+      fromMin: date === input.from.date ? input.from.minute : undefined,
+    })
+    const afterExam = input.exams.some((e) => e.date === addDays(date, -1))
+    for (const [startMin, endMin] of sessionSlots(free, input.settings, dayCap(input.settings, afterExam)))
+      slots.push({ date, startMin, endMin })
+  }
+  return slots
+}
+
+/** Split an exam's work into learn and review units, minus what is done. */
+function examWork(exam: Exam, input: PlannerInput, done: StudySession[], slots: Slot[]): ExamWork {
+  const doneFor = (pred: (s: StudySession) => boolean) =>
+    done.filter((s) => s.status === 'done' && s.examId === exam.id && pred(s))
+      .reduce((sum, s) => sum + s.endMin - s.startMin, 0)
+
+  const learn = [...exam.topics].sort(weakestFirst).map((topic) => ({
+    examId: exam.id,
+    topicId: topic.id,
+    kind: 'learn' as const,
+    minutes: Math.max(0, learnMinutes(topic) - doneFor((s) => s.kind === 'learn' && s.topicId === topic.id)),
+    topic,
+  }))
+
+  // Review is split over the spaced days; done review counts against the first block.
+  const reviewMin = examDemand(exam).reviewMin
+  const first = roundUpTo5(reviewMin / REVIEW_DAYS_BEFORE.length)
+  const blocks = [first, reviewMin - first]
+  let reviewDone = doneFor((s) => s.kind === 'review')
+  const review = REVIEW_DAYS_BEFORE.map((daysBefore, i) => {
+    const take = Math.min(blocks[i], reviewDone)
+    reviewDone -= take
+    const target = addDays(exam.date, -daysBefore)
+    return {
+      examId: exam.id,
+      topicId: null,
+      kind: 'review' as const,
+      minutes: blocks[i] - take,
+      earliestDate: target < input.from.date ? input.from.date : target,
+    }
+  })
+
+  const capLeft = new Array<number>(slots.length + 1).fill(0)
+  for (let i = slots.length - 1; i >= 0; i--) {
+    const s = slots[i]
+    capLeft[i] = capLeft[i + 1] + (s.date < exam.date ? s.endMin - s.startMin : 0)
+  }
+  return { exam, learn, review, capLeft }
+}
+
+const remaining = (w: ExamWork) =>
+  w.learn.reduce((sum, u) => sum + u.minutes, 0) + w.review.reduce((sum, u) => sum + u.minutes, 0)
+
+/**
+ * The unit to study next for an exam on `date`: the weakest topic still to
+ * learn, then, once everything is learned, review whose day has come.
+ */
+function nextUnit(w: ExamWork, date: ISODate): StudyUnit | undefined {
+  return (
+    w.learn.find((u) => u.minutes > 0) ??
+    w.review.find((u) => u.minutes > 0 && u.earliestDate! <= date)
+  )
+}
+
+const slack = (w: ExamWork, i: number) => w.capLeft[i] - remaining(w)
+
+/**
+ * Build a day-by-day plan. Each slot goes to the exam with the least slack
+ * (capacity left before it minus work left for it), so a later, heavier exam
+ * is not starved by a nearer one. Within an exam, the weakest topic first.
+ * Minutes in `done` are not planned again.
+ */
+export function generatePlan(input: PlannerInput, done: StudySession[] = []): PlanResult {
+  const upcoming = input.exams.filter((e) => !hasStarted(e, input.from)).sort(byStart)
+  if (upcoming.length === 0) return { sessions: [], unscheduled: [] }
+
+  const slots = allSlots(input, upcoming[upcoming.length - 1].date)
+  const work = upcoming.map((e) => examWork(e, input, done, slots))
+  const sessions: StudySession[] = []
+
+  slots.forEach((slot, i) => {
+    // The slot goes to one exam; it only switches if that exam runs out of work.
+    const order = work
+      .filter((w) => slotBefore(slot, w.exam))
+      .sort(
+        (a, b) =>
+          slack(a, i) - slack(b, i) ||
+          byStart(a.exam, b.exam) ||
+          a.exam.id.localeCompare(b.exam.id),
+      )
+    let at = slot.startMin
+    while (at < slot.endMin) {
+      const unit = order.map((w) => nextUnit(w, slot.date)).find((u) => u !== undefined)
+      if (!unit) break
+      const length = Math.min(unit.minutes, slot.endMin - at)
+      const last = sessions[sessions.length - 1]
+      const continues =
+        last !== undefined &&
+        last.date === slot.date &&
+        last.endMin === at &&
+        last.examId === unit.examId &&
+        last.kind === unit.kind &&
+        last.topicId === unit.topicId
+      unit.minutes -= length
+      at += length
+      if (continues) {
+        last.endMin = at
+        continue
+      }
+      sessions.push({
+        id: `${unit.examId}:${unit.topicId ?? 'review'}:${slot.date}:${at - length}`,
+        examId: unit.examId,
+        topicId: unit.topicId,
+        kind: unit.kind,
+        date: slot.date,
+        startMin: at - length,
+        endMin: at,
+        status: 'planned',
+      })
+    }
+  })
+
+  const unscheduled = work.flatMap((w) =>
+    [...w.learn, ...w.review]
+      .filter((u) => u.minutes > 0)
+      .map(({ examId, topicId, kind, minutes }) => ({ examId, topicId, kind, minutes })),
+  )
+  return { sessions, unscheduled }
+}

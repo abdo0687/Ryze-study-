@@ -28,10 +28,12 @@ export interface ExamCheck {
   cuts: CutSuggestion[]
 }
 
-const hasStarted = (exam: Exam, from: PlannerInput['from']) =>
+/** True once the exam has begun at or before the start moment. */
+export const hasStarted = (exam: Exam, from: PlannerInput['from']) =>
   exam.date < from.date || (exam.date === from.date && exam.startMin <= from.minute)
 
-const byStart = (a: Exam, b: Exam) =>
+/** Orders exams by date, then start time. */
+export const byStart = (a: Exam, b: Exam) =>
   a.date === b.date ? a.startMin - b.startMin : a.date < b.date ? -1 : 1
 
 /** Study capacity of one day, optionally only up to `untilMin`. */

@@ -73,14 +73,15 @@ When an exam is overloaded, rank the topics of exams 1..k by priority = weight x
 
 ### Build status (13 Dec)
 
-Steps 1 to 4 are built and tested (`demand.ts`, `supply.ts`, `capacity.ts`). Steps 5 and 6 are next.
+Steps 1 to 5 are built and tested (`demand.ts`, `supply.ts`, `capacity.ts`, `plan.ts`). Step 6 is next.
 
-### 5. Plan generation (Tuesday)
+### 5. Plan generation
 
-- Split each topic's learn minutes into units of at most `sessionMin`.
-- Walk days in order; for each session slot pick the unit with the least slack (capacity left before its exam minus its exam's remaining demand), ties broken by earliest exam, then weakest topic (lowest confidence, highest weight). Least-slack-first keeps a later, heavier exam from being starved by a nearer, lighter one.
-- Review units only become eligible on their spaced day.
-- Never above the day's cap; leftover units are reported as unscheduled (the check should already have warned).
+- The day's free time is cut into real session slots (`sessionSlots`), in time order, until the day's cap is used. The capacity check sums the same slots, so check and plan never disagree.
+- Each slot goes to the exam with the least slack: minutes left on the days before its exam day, minus the work it still needs. Measuring to the eve of the exam means learning aims to be done the day before, and the exam-day morning stays for review and catch-up. A later, heavier exam starts early instead of being crammed after the first one. Ties: earlier exam, then exam id.
+- Within an exam: the weakest topic first (lowest confidence, then highest weight, then id). Review only once every topic is learned, and each review block only from its spaced day (exam day minus 3, minus 1; never before the start day).
+- A slot stays with one exam and only switches if that exam runs out of work. Back-to-back pieces of the same work merge into one session.
+- Never above the day's cap (half on the day after an exam), never outside free time. What can't fit is returned as `unscheduled`, never squeezed in.
 
 ### 6. Replan
 

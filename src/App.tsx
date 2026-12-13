@@ -11,7 +11,7 @@ type Tab = 'plan' | 'exams' | 'week'
 const TABS: [Tab, string][] = [
   ['plan', 'Plan'],
   ['exams', 'Exams'],
-  ['week', 'Week'],
+  ['week', 'My week'],
 ]
 
 function App() {
@@ -47,33 +47,53 @@ function App() {
       <main className="main">
         {tab === 'plan' &&
           (state.exams.length === 0 ? (
-            <section className="welcome">
-              <h2>Plan an exam week that actually fits.</h2>
+            <section className="welcome" aria-labelledby="welcome-title">
+              <h2 id="welcome-title">Exam week, without the all-nighters.</h2>
               <p className="lede">
-                Add your exams and your week. Crunchless checks whether the study fits the hours you
-                really have, tells you what to drop if it doesn't, and builds a day-by-day plan that
-                moves when a day goes wrong.
+                Crunchless checks whether your revision fits the hours you really have, tells you what
+                to drop if it doesn't, and plans each day. Miss a session and it quietly moves.
               </p>
+              <ol className="steps">
+                <li>
+                  <strong>Add your exams</strong>
+                  <span>Course, date and the topics to cover. AI can split a syllabus for you.</span>
+                </li>
+                <li>
+                  <strong>Tell it your week</strong>
+                  <span>Classes, fixed plans, when you sleep and how much you can study a day.</span>
+                </li>
+                <li>
+                  <strong>Follow the plan</strong>
+                  <span>One session at a time. Mark it done or missed and the rest adjusts.</span>
+                </li>
+              </ol>
               <div className="form-actions">
                 <button type="button" onClick={() => setTab('exams')}>
-                  Add your first exam
+                  Add my first exam
                 </button>
                 <button type="button" className="quiet" onClick={planner.loadDemo}>
                   Try a demo week
                 </button>
               </div>
+              <p className="fine">No account. Everything stays in this browser.</p>
             </section>
           ) : (
-            <>
-              <LoadChart exams={state.exams} checks={checks} onAcceptCut={planner.acceptCut} />
+            <div className="plan-layout">
               <PlanView
                 exams={state.exams}
                 sessions={state.sessions}
                 unscheduled={state.unscheduled}
                 today={now.date}
+                minute={now.minute}
                 onMark={planner.mark}
               />
-            </>
+              <aside className="plan-side">
+                <LoadChart exams={state.exams} checks={checks} today={now.date} onAcceptCut={planner.acceptCut} />
+                <button type="button" className="quiet small" onClick={planner.replanNow}>
+                  Replan from now
+                </button>
+              </aside>
+            </div>
           ))}
         {tab === 'exams' && (
           <ExamsView exams={state.exams} today={now.date} onSave={planner.saveExam} onRemove={planner.removeExam} />
@@ -93,15 +113,12 @@ function App() {
       <footer className="foot">
         <p>Your plan stays in this browser. No account, no database. Only a syllabus you choose to split is sent to AI, and it isn't saved.</p>
         <span className="row-actions">
-          <button type="button" className="quiet" onClick={planner.replanNow}>
-            Replan from now
-          </button>
-          <button type="button" className="quiet" onClick={planner.loadDemo}>
+          <button type="button" className="quiet small" onClick={planner.loadDemo}>
             Load demo week
           </button>
           <button
             type="button"
-            className="quiet danger"
+            className="quiet small danger"
             onClick={() => {
               if (window.confirm('Delete all exams, classes and the plan from this browser?')) planner.reset()
             }}

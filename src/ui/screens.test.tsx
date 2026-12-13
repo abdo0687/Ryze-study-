@@ -23,13 +23,24 @@ describe('screens with the demo week', () => {
     expect(html).toMatch(/Skip it|Shorten it/)
   })
 
-  it('plan shows today with sessions and Done and Missed buttons', () => {
+  it('names the course of a suggested cut that belongs to another exam', () => {
     const html = renderToStaticMarkup(
-      <PlanView exams={state.exams} sessions={state.sessions} unscheduled={state.unscheduled} today={now.date} onMark={noop} />,
+      <LoadChart exams={state.exams} checks={capacityCheck({ ...state, from: now })} onAcceptCut={noop} />,
     )
-    expect(html).toContain('is-today')
-    expect(html).toContain('Done')
-    expect(html).toContain('Missed')
+    const cuts = html.slice(html.indexOf('class="cuts"'))
+    expect(cuts).toContain('Nomenclature')
+    expect(cuts).toContain('from General Chemistry')
+  })
+
+  it('plan shows the next session with done and missed actions, the week strip and today', () => {
+    const html = renderToStaticMarkup(
+      <PlanView exams={state.exams} sessions={state.sessions} unscheduled={state.unscheduled} today={now.date} minute={now.minute} onMark={noop} />,
+    )
+    expect(html).toMatch(/Up next|Studying now/)
+    expect(html).toContain('Mark done')
+    expect(html).toContain('move it')
+    expect(html).toContain('strip-day')
+    expect(html).toContain('<h3>Today</h3>')
   })
 
   it('exams and week screens render the demo data', () => {

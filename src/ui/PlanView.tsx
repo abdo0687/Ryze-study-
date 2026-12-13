@@ -1,79 +1,163 @@
-import type { Exam, ISODate, StudySession, StudyUnit } from '../scheduler'
-import { clock, duration, longDayLabel } from './format'
+import { useState, type CSSProperties } from 'react'
+import type { Exam, ISODate, MinuteOfDay, StudySession, StudyUnit } from '../scheduler'
+import { dayLoads, groupBlocks, nextUp, type Block } from './agenda'
+import { courseColor } from './colors'
+import { clock, dayLabel, duration, longDayLabel } from './format'
 
 interface Props {
   exams: Exam[]
   sessions: StudySession[]
   unscheduled: StudyUnit[]
   today: ISODate
+  minute?: MinuteOfDay
   onMark: (id: string, status: 'done' | 'missed') => void
 }
 
-/** The plan as days, today first, with Done and Missed on every session. */
-export function PlanView({ exams, sessions, unscheduled, today, onMark }: Props) {
-  const examOf = (id: string) => exams.find((e) => e.id === id)
-  const topicOf = (s: StudySession) =>
-    s.topicId === null ? 'Review' : (examOf(s.examId)?.topics.find((t) => t.id === s.topicId)?.name ?? 'Topic')
+const weekdayShort = (d: ISODate) => dayLabel(d).split(' ')[0]
+const dayNumber = (d: ISODate) => Number(d.slice(8, 10))
 
-  const visible = sessions.filter((s) => s.date >= today || s.status !== 'planned')
-  const days = [...new Set(visible.map((s) => s.date))].filter((d) => d >= today)
-  const examDays = new Map(exams.map((e) => [e.date, e]))
+/** The plan: what to do now, the week at a glance, and one day in detail. */
+export function PlanView({ exams, sessions, unscheduled, today, minute = 0, onMark }: Props) {
+  const [picked, setPicked] = useState<ISODate | null>(null)
+  const examOf = (id: string) => exams.find((e) => e.id === id)
+  const topicOf = (examId: string, topicId: string | null) =>
+    topicId === null ? 'Review' : (examOf(examId)?.topics.find((t) => t.id === topicId)?.name ?? 'Topic')
+  const color = (examId: string) => ({ '--course': courseColor(exams, examId) }) as CSSProperties
+
+  const lastExam = exams.map((e) => e.date).sort().at(-1) ?? today
+  const loads = lastExam >= today ? dayLoads(sessions, today, lastExam) : []
+  const maxLoad = Math.max(...loads.map((l) => l.studyMin), 60)
+  const examsOn = (d: ISODate) => exams.filter((e) => e.date === d)
+  const day = picked && picked >= today && picked <= lastExam ? picked : today
+  const blocks = groupBlocks(sessions.filter((s) => s.date === day))
+  const next = nextUp(sessions, { date: today, minute })
   const missingMin = unscheduled.reduce((sum, u) => sum + u.minutes, 0)
 
   return (
     <section className="plan" aria-labelledby="plan-title">
-      <h2 id="plan-title">Your plan</h2>
-      {missingMin > 0 && (
-        <p className="warning">
-          {duration(missingMin)} of study did not fit before the exams. Skip or shorten a topic
-          above, raise your daily limit, or accept that some topics get less time.
-        </p>
+      <h2 id="plan-title" className="sr-only">
+        Your plan
+      </h2>
+      <NextCard next={next} topicOf={topicOf} examOf={examOf} color={color} today={today} onMark={onMark} />
+
+      {loads.length > 0 && (
+        <div className="strip" role="group" aria-label="Days until your last exam">
+          {loads.map((l) => {
+            const dayExams = examsOn(l.date)
+            return (
+              <button
+                key={l.date}
+                type="button"
+                className={`strip-day${l.date === day ? ' is-picked' : ''}${dayExams.length ? ' has-exam' : ''}`}
+                aria-pressed={l.date === day}
+                aria-label={`${longDayLabel(l.date)}, ${duration(l.studyMin)} of study${dayExams.map((e) => `, ${e.course} exam`).join('')}`}
+                onClick={() => setPicked(l.date)}
+              >
+                <span className="strip-name">{l.date === today ? 'Today' : weekdayShort(l.date)}</span>
+                <span className="strip-num">{dayNumber(l.date)}</span>
+                <span className="strip-bar" aria-hidden="true">
+                  <span style={{ height: `${(l.studyMin / maxLoad) * 100}%` }} />
+                </span>
+                <span className="strip-exams" aria-hidden="true">
+                  {dayExams.map((e) => (
+                    <span key={e.id} className="exam-dot" style={color(e.id)} />
+                  ))}
+                </span>
+              </button>
+            )
+          })}
+        </div>
       )}
-      {days.length === 0 && <p className="lede">Nothing to study yet. Add an exam to get a plan.</p>}
-      {days.map((date) => {
-        const exam = examDays.get(date)
-        const daySessions = visible.filter((s) => s.date === date)
-        const total = daySessions.filter((s) => s.status !== 'missed').reduce((m, s) => m + s.endMin - s.startMin, 0)
-        return (
-          <article key={date} className={`day${date === today ? ' is-today' : ''}`}>
-            <header className="day-head">
-              <h3>{date === today ? 'Today' : longDayLabel(date)}</h3>
-              <span className="day-total">{duration(total)}</span>
-            </header>
-            {exam && (
-              <p className="exam-flag">
-                {exam.course} exam at {clock(exam.startMin)}
-              </p>
-            )}
-            <ul className="sessions">
-              {daySessions.map((s) => (
-                <li key={s.id} className={`session is-${s.status} is-${s.kind}`}>
-                  <span className="session-time">
-                    {clock(s.startMin)}
-                    <span className="session-end">{clock(s.endMin)}</span>
-                  </span>
-                  <span className="session-what">
-                    <span className="session-topic">{topicOf(s)}</span>
-                    <span className="session-course">{examOf(s.examId)?.course}</span>
-                  </span>
-                  {s.status === 'planned' ? (
-                    <span className="session-actions">
-                      <button type="button" onClick={() => onMark(s.id, 'done')}>
-                        Done
-                      </button>
-                      <button type="button" className="quiet" onClick={() => onMark(s.id, 'missed')}>
-                        Missed
-                      </button>
-                    </span>
-                  ) : (
-                    <span className="session-state">{s.status === 'done' ? 'Done' : 'Missed, moved later'}</span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </article>
-        )
-      })}
+
+      <div className="day-view">
+        <header className="day-head">
+          <h3>{day === today ? 'Today' : longDayLabel(day)}</h3>
+          <span className="day-total">{duration(blocks.filter((b) => b.status !== 'missed').reduce((m, b) => m + b.studyMin, 0))} of study</span>
+        </header>
+        {examsOn(day).map((e) => (
+          <p key={e.id} className="exam-flag" style={color(e.id)}>
+            {e.course} exam at {clock(e.startMin)}. Good luck.
+          </p>
+        ))}
+        {blocks.length === 0 ? (
+          <p className="empty-day">{day === today ? 'Nothing left to study today. Rest counts too.' : 'A free day.'}</p>
+        ) : (
+          <ol className="blocks">
+            {blocks.map((b) => (
+              <BlockRow key={b.sessionIds[0]} block={b} topic={topicOf(b.examId, b.topicId)} course={examOf(b.examId)?.course ?? ''} style={color(b.examId)} />
+            ))}
+          </ol>
+        )}
+        {missingMin > 0 && (
+          <p className="note">
+            {duration(missingMin)} of study has no free slot before its exam. Skip or shorten a topic under Does it fit, or raise your daily limit in My week.
+          </p>
+        )}
+      </div>
     </section>
+  )
+}
+
+function BlockRow({ block, topic, course, style }: { block: Block; topic: string; course: string; style: CSSProperties }) {
+  const breaks = block.sessionIds.length - 1
+  return (
+    <li className={`block is-${block.status} is-${block.kind}`} style={style}>
+      <span className="block-time">
+        {clock(block.startMin)}
+        <span>{clock(block.endMin)}</span>
+      </span>
+      <span className="block-what">
+        <span className="block-topic">{block.kind === 'review' ? `Review ${course}` : topic}</span>
+        <span className="block-meta">
+          {block.kind === 'review' ? 'Go over every topic' : course}, {duration(block.studyMin)}
+          {breaks > 0 && `, ${breaks === 1 ? 'a break' : `${breaks} breaks`} included`}
+        </span>
+      </span>
+      {block.status !== 'planned' && <span className="block-state">{block.status === 'done' ? 'Done' : 'Moved later'}</span>}
+    </li>
+  )
+}
+
+interface NextProps {
+  next: ReturnType<typeof nextUp>
+  today: ISODate
+  topicOf: (examId: string, topicId: string | null) => string
+  examOf: (id: string) => Exam | undefined
+  color: (examId: string) => CSSProperties
+  onMark: (id: string, status: 'done' | 'missed') => void
+}
+
+function NextCard({ next, today, topicOf, examOf, color, onMark }: NextProps) {
+  if (!next) {
+    return (
+      <div className="next is-clear">
+        <p className="next-label">All caught up</p>
+        <p className="next-topic">Nothing left in your plan.</p>
+        <p className="next-meta">Add an exam or check your week to plan more.</p>
+      </div>
+    )
+  }
+  const { session: s, state } = next
+  const course = examOf(s.examId)?.course ?? ''
+  const topic = s.kind === 'review' ? `Review ${course}` : topicOf(s.examId, s.topicId)
+  const when = s.date === today ? `${clock(s.startMin)} to ${clock(s.endMin)}` : `${dayLabel(s.date)}, ${clock(s.startMin)} to ${clock(s.endMin)}`
+  const label = state === 'overdue' ? 'Did you study this?' : state === 'now' ? 'Studying now' : 'Up next'
+  return (
+    <div className={`next is-${state}`} style={color(s.examId)}>
+      <p className="next-label">{label}</p>
+      <p className="next-topic">{topic}</p>
+      <p className="next-meta">
+        {when}, {s.kind === 'review' ? 'every topic' : course}
+      </p>
+      <div className="next-actions">
+        <button type="button" onClick={() => onMark(s.id, 'done')}>
+          {state === 'overdue' ? 'Yes, done' : 'Mark done'}
+        </button>
+        <button type="button" className="quiet" onClick={() => onMark(s.id, 'missed')}>
+          {state === 'upcoming' ? "Can't make it, move it" : 'Missed it, move it'}
+        </button>
+      </div>
+      <p className="next-hint">Moving a session replans the rest of your week inside your daily limit.</p>
+    </div>
   )
 }

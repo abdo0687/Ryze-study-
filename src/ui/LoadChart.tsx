@@ -1,5 +1,8 @@
-import type { CutSuggestion, Exam, ExamCheck } from '../scheduler'
-import { dayLabel, clock, duration, hours } from './format'
+import type { CSSProperties } from 'react'
+import type { CutSuggestion, Exam, ExamCheck, ISODate } from '../scheduler'
+import { daysBetween } from '../scheduler/dates'
+import { courseColor } from './colors'
+import { clock, dayLabel, duration, hours } from './format'
 
 const STATUS_TEXT: Record<ExamCheck['status'], string> = {
   green: 'Fits',
@@ -10,69 +13,72 @@ const STATUS_TEXT: Record<ExamCheck['status'], string> = {
 interface Props {
   exams: Exam[]
   checks: ExamCheck[]
+  today?: ISODate
   onAcceptCut: (cut: CutSuggestion) => void
 }
 
+const inDays = (today: ISODate | undefined, date: ISODate) => {
+  if (!today) return ''
+  const n = daysBetween(today, date)
+  return n <= 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`
+}
+
 /**
- * One row per exam: the study it (and every earlier exam) needs, drawn
- * against the time there is before it. The line marks the capacity; a bar
- * that runs past it does not fit.
+ * Does it fit? One row per exam: the study it (and every earlier exam) needs
+ * against the hours there are before it. The tick marks the hours available.
  */
-export function LoadChart({ exams, checks, onAcceptCut }: Props) {
-  const scale = Math.max(...checks.map((c) => Math.max(c.demandMin, c.capacityMin)), 1)
-  const topicName = (cut: CutSuggestion) =>
-    exams.find((e) => e.id === cut.examId)?.topics.find((t) => t.id === cut.topicId)?.name ?? 'Topic'
+export function LoadChart({ exams, checks, today, onAcceptCut }: Props) {
+  const examOf = (id: string) => exams.find((e) => e.id === id)
+  const topicName = (cut: CutSuggestion) => examOf(cut.examId)?.topics.find((t) => t.id === cut.topicId)?.name ?? 'Topic'
+  const over = checks.filter((c) => c.status === 'overloaded')
+  const summary =
+    over.length === 0
+      ? checks.some((c) => c.status === 'tight')
+        ? 'It fits, with little room to spare.'
+        : 'It fits, with room to spare.'
+      : `${over.length === 1 ? 'One exam needs' : `${over.length} exams need`} more time than you have.`
 
   return (
-    <section className="load" aria-labelledby="load-title">
-      <h2 id="load-title">Does your exam week fit?</h2>
-      <p className="lede">
-        Study needed against the hours you really have, after classes, sleep and your daily limit.
-        Each exam counts the ones before it too.
-      </p>
-      <ol className="load-rows">
+    <section className="fit" aria-labelledby="fit-title">
+      <h2 id="fit-title">Does it fit?</h2>
+      <p className="fit-summary">{summary}</p>
+      <ol className="fit-rows">
         {checks.map((c) => {
-          const exam = exams.find((e) => e.id === c.examId)!
-          const capPct = (c.capacityMin / scale) * 100
+          const exam = examOf(c.examId)!
+          const scale = Math.max(c.demandMin, c.capacityMin, 1)
           const fitPct = (Math.min(c.demandMin, c.capacityMin) / scale) * 100
-          const overPct = (Math.max(0, c.demandMin - c.capacityMin) / scale) * 100
+          const capPct = (c.capacityMin / scale) * 100
           return (
-            <li key={c.examId} className={`load-row is-${c.status}`}>
-              <div className="load-head">
-                <span className="load-course">{exam.course}</span>
-                <span className="load-when">
-                  {dayLabel(exam.date)}, {clock(exam.startMin)}
-                </span>
+            <li key={c.examId} className={`fit-row is-${c.status}`} style={{ '--course': courseColor(exams, c.examId) } as CSSProperties}>
+              <div className="fit-head">
+                <span className="course-name">{exam.course}</span>
+                <span className="pill">{STATUS_TEXT[c.status]}</span>
               </div>
-              <div
-                className="bar"
-                role="img"
-                aria-label={`${hours(c.demandMin)} hours needed, ${hours(c.capacityMin)} hours available`}
-              >
-                <span className="bar-fit" style={{ width: `${fitPct}%` }} />
-                <span className="bar-over" style={{ left: `${capPct}%`, width: `${overPct}%` }} />
-                <span className="bar-cap" style={{ left: `${capPct}%` }} />
+              <p className="fit-when">
+                {dayLabel(exam.date)} at {clock(exam.startMin)}, {inDays(today, exam.date)}
+              </p>
+              <div className="meter" role="img" aria-label={`${hours(c.demandMin)} hours needed, ${hours(c.capacityMin)} hours available`}>
+                <span className="meter-fill" style={{ width: `${fitPct}%` }} />
+                {c.demandMin > c.capacityMin && <span className="meter-over" style={{ left: `${capPct}%` }} />}
               </div>
-              <div className="load-foot">
-                <span className="status">{STATUS_TEXT[c.status]}</span>
-                <span className="figures">
-                  {hours(c.demandMin)} h needed of {hours(c.capacityMin)} h
-                  {c.shortfallMin > 0 && <>, short by {duration(c.shortfallMin)}</>}
-                </span>
-              </div>
+              <p className="fit-figures">
+                {hours(c.demandMin)} h of study for {hours(c.capacityMin)} h free
+                {c.shortfallMin > 0 && <>, {duration(c.shortfallMin)} short</>}
+              </p>
               {c.cuts.length > 0 && (
                 <div className="cuts">
-                  <p>To make it fit, drop what you already know or what counts least:</p>
+                  <p>To make room, you could:</p>
                   <ul>
                     {c.cuts.map((cut) => (
                       <li key={`${cut.topicId}-${cut.action}`}>
                         <span>
                           {cut.action === 'cut' ? 'Skip ' : 'Shorten '}
                           <strong>{topicName(cut)}</strong>
-                          {cut.action === 'cut' ? ', saves ' : ' by '}
+                          {cut.examId !== c.examId && <> from {examOf(cut.examId)?.course}</>}
+                          {cut.action === 'cut' ? ', saving ' : ' by '}
                           {duration(cut.minutesSaved)}
                         </span>
-                        <button type="button" className="quiet" onClick={() => onAcceptCut(cut)}>
+                        <button type="button" className="quiet small" onClick={() => onAcceptCut(cut)}>
                           {cut.action === 'cut' ? 'Skip it' : 'Shorten it'}
                         </button>
                       </li>

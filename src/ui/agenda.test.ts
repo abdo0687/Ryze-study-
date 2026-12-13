@@ -128,3 +128,14 @@ describe('laterDays', () => {
     expect(days[0].blocks).toHaveLength(1)
   })
 })
+
+describe('laterDays topic names', () => {
+  it('names each topic once per day, in order', () => {
+    const [d] = laterDays(
+      [s('a', '2026-12-14', 600, 650), s('b', '2026-12-14', 700, 750, { topicId: 'gases' }), s('c', '2026-12-14', 800, 850)],
+      '2026-12-13',
+      1,
+    )
+    expect(d.topics.map((t) => t.topicId)).toEqual(['bonding', 'gases'])
+  })
+})

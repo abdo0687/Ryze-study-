@@ -117,7 +117,7 @@ export function PlanView({ exams, sessions, unscheduled, today, minute = 0, onMa
                   </span>
                   <span className="later-what">
                     <span className="later-topics">
-                      {d.blocks.map((b, i) => (
+                      {d.topics.map((b, i) => (
                         <span key={b.sessionIds[0]} style={color(b.examId)}>
                           {i > 0 && ', '}
                           {b.kind === 'review' ? `Review ${examOf(b.examId)?.course ?? ''}` : topicOf(b.examId, b.topicId)}

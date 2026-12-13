@@ -113,7 +113,7 @@ export function laterDays(
   sessions: StudySession[],
   today: ISODate,
   limit: number,
-): { date: ISODate; studyMin: number; blocks: Block[] }[] {
+): { date: ISODate; studyMin: number; blocks: Block[]; topics: Block[] }[] {
   const byDay = new Map<ISODate, StudySession[]>()
   for (const x of sessions) {
     if (x.date <= today || x.status === 'missed') continue
@@ -124,6 +124,11 @@ export function laterDays(
     .slice(0, limit)
     .map((date) => {
       const blocks = groupBlocks(byDay.get(date)!)
-      return { date, studyMin: blocks.reduce((m, b) => m + b.studyMin, 0), blocks }
+      const seen = new Set<string>()
+      const topics = blocks.filter((b) => {
+        const key = `${b.examId}:${b.kind}:${b.topicId}`
+        return seen.has(key) ? false : (seen.add(key), true)
+      })
+      return { date, studyMin: blocks.reduce((m, b) => m + b.studyMin, 0), blocks, topics }
     })
 }

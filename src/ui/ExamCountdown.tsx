@@ -4,7 +4,7 @@ import { daysBetween } from '../scheduler/dates'
 import { readiness } from '../insight/readiness'
 import { courseColor } from './colors'
 import { t, tParts } from '../i18n/i18n'
-import { clock, dayLabel } from './format'
+import { clock, dayLabel, percent } from './format'
 
 const STATUS_TEXT: Record<ExamCheck['status'], string> = {
   green: 'Fits',
@@ -63,7 +63,7 @@ export function ExamCountdown({ exams, checks, today, sessions = [] }: Props) {
                   {dayLabel(e.date)}, {clock(e.startMin)}
                 </span>
                 <span className="count-ready">
-                  {tParts('{percent} ready', { percent: <strong key="p">{ready.percent}%</strong> })}
+                  {tParts('{percent} ready', { percent: <strong key="p">{percent(ready.percent)}</strong> })}
                   {ready.weakest && ready.percent < 100 && <span className="count-weakest">{t('Weakest: {topic}', { topic: ready.weakest.name })}</span>}
                 </span>
                 {e.topics.length > 0 && (

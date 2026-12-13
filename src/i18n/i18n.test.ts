@@ -45,4 +45,17 @@ describe('tParts', () => {
     const bold = { b: 'Gas laws' }
     expect(tParts('Skip {topic}, saving {time}', { topic: bold, time: '30 min' })).toEqual(['Skip ', bold, ', saving ', '30 min'])
   })
+
+  it('writes decimals and percentages the Turkish way', async () => {
+    const { hours, percent } = await import('../ui/format')
+    setLang('tr')
+    try {
+      expect(hours(588)).toBe('9,8')
+      expect(percent(25)).toBe('%25')
+    } finally {
+      setLang('en')
+    }
+    expect(hours(588)).toBe('9.8')
+    expect(percent(25)).toBe('25%')
+  })
 })

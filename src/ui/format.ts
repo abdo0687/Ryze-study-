@@ -40,7 +40,11 @@ export function duration(min: number): string {
 }
 
 /** Hours with one decimal, for the load chart: 570 -> "9.5" */
-export const hours = (min: number) => (Math.round((min / 60) * 10) / 10).toString()
+export const hours = (min: number) =>
+  (Math.round((min / 60) * 10) / 10).toLocaleString(locale(), { maximumFractionDigits: 1 })
+
+export const percent = (n: number) =>
+  (n / 100).toLocaleString(locale(), { style: 'percent', maximumFractionDigits: 0 })
 
 export const newId = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto

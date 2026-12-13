@@ -28,12 +28,12 @@ npm run build   # type-check and production build
 
 ## Stack
 
-React, TypeScript, Vite and Vitest. Hosting on Cloudflare Pages. AI calls go through a server function, so no API key lives in this repo.
+React, TypeScript, Vite and Vitest. Hosting on Cloudflare Pages, which redeploys on every push to main. The AI topic breakdown runs on Cloudflare Workers AI through `worker/_worker.js`, using the Pages AI binding, so no API key lives in this repo. If the AI call fails, the app tells you and you add topics by hand.
 
 ## Try it
 
-Run `npm run dev`, open the app and press **Try a demo week**. The demo is a made-up week with two exams and a normal class timetable: the first exam is tight and the second does not quite fit, so you can see the capacity check, take a suggested cut and mark sessions done or missed.
+Live at **https://crunchless.pages.dev**. Open it and press **Try a demo week**, or run `npm run dev` locally. The demo is a made-up week with two exams and a normal class timetable: the first exam is tight and the second does not quite fit, so you can see the capacity check, take a suggested cut and mark sessions done or missed.
 
 ## Status
 
-Started 13 December 2026, during the hackathon. The scheduler, the screens and browser storage work. Still to come: the AI topic breakdown and the public deploy.
+Started 13 December 2026, during the hackathon. The scheduler, the screens, browser storage and the AI topic breakdown work, and the app is deployed. Still to come: polish, the demo video and the Devpost write-up.

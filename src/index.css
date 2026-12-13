@@ -563,6 +563,23 @@ button:disabled {
   font-weight: 700;
 }
 
+.count-ready {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.6rem;
+  margin-top: 0.3rem;
+}
+
+.count-ready strong {
+  font-size: var(--step-1);
+}
+
+.count-weakest {
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
 .count-when,
 .count-topics {
   color: var(--muted);

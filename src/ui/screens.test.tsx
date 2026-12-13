@@ -62,6 +62,8 @@ describe('screens with the demo week', () => {
     for (const e of state.exams) expect(html).toContain(e.course)
     expect(html).toMatch(/class="count-num">\d+</)
     expect(html).toMatch(/Tight|Fits|Does not fit/)
+    expect(html).toMatch(/\d+%<\/strong> ready/)
+    expect(html).toContain('Weakest:')
   })
 
   it('names the exam whose study has no free slot', () => {

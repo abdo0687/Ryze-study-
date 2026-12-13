@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import type { Exam, ExamCheck, ISODate, StudySession } from '../scheduler'
 import { daysBetween } from '../scheduler/dates'
+import { readiness } from '../insight/readiness'
 import { courseColor } from './colors'
 import { clock, dayLabel } from './format'
 
@@ -39,6 +40,7 @@ export function ExamCountdown({ exams, checks, today, sessions = [] }: Props) {
           const days = daysBetween(today, e.date)
           const check = checks.find((c) => c.examId === e.id)
           const done = topicsDone(e, sessions)
+          const ready = readiness(e, sessions)
           return (
             <li key={e.id} className={`count is-${check?.status ?? 'green'}`} style={{ '--course': courseColor(exams, e.id) } as CSSProperties}>
               <span className="count-left">
@@ -49,6 +51,10 @@ export function ExamCountdown({ exams, checks, today, sessions = [] }: Props) {
                 <span className="count-course">{e.course}</span>
                 <span className="count-when">
                   {dayLabel(e.date)}, {clock(e.startMin)}
+                </span>
+                <span className="count-ready">
+                  <strong>{ready.percent}%</strong> ready
+                  {ready.weakest && ready.percent < 100 && <span className="count-weakest">Weakest: {ready.weakest.name}</span>}
                 </span>
                 {e.topics.length > 0 && (
                   <span className="count-progress">

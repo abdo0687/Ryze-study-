@@ -80,13 +80,13 @@ export function WeekView({ settings, commitments, today, onSettings, onSaveCommi
         <ul className="commitments">
           {sorted.map((c) => (
             <li key={c.id}>
-              <span>
-                <strong>{c.title}</strong>{' '}
+              <span className="commitment-text">
+                <strong>{c.title}</strong>
                 <span className="muted">
                   {c.kind === 'weekly' ? `Every ${WEEKDAYS[c.weekday]}` : dayLabel(c.date)}, {clock(c.startMin)} to {clock(c.endMin)}
                 </span>
               </span>
-              <button type="button" className="quiet danger" onClick={() => onRemoveCommitment(c.id)}>
+              <button type="button" className="quiet danger small" onClick={() => onRemoveCommitment(c.id)}>
                 Delete
               </button>
             </li>

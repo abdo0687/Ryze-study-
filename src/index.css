@@ -1194,9 +1194,8 @@ button:disabled {
   display: grid;
   gap: 0.9rem;
   padding: 1.5rem;
-  border-radius: 1.25rem;
+  border-radius: 1.5rem;
   background: var(--sheet);
-  border-top: 0.45rem solid var(--course);
   box-shadow: 0 1.5rem 3rem color-mix(in srgb, var(--ink) 25%, transparent);
 }
 
@@ -1212,6 +1211,11 @@ button:disabled {
   color: color-mix(in srgb, var(--course) 70%, var(--ink));
 }
 
+.quiz-progress {
+  display: grid;
+  gap: 0.5rem;
+}
+
 .quiz-wait {
   color: var(--muted);
 }
@@ -1225,10 +1229,12 @@ button:disabled {
 
 .option {
   width: 100%;
+  min-height: 3.25rem;
   display: flex;
   align-items: center;
   gap: 0.75rem;
   text-align: left;
+  border-radius: 0.9rem;
   background: var(--sheet);
   color: var(--ink);
   border: 1px solid var(--line);

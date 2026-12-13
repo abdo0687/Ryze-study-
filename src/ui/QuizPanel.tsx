@@ -139,9 +139,16 @@ function Question({
   const last = phase.index + 1 === phase.questions.length
   return (
     <>
-      <p className="quiz-kicker">
-        {topic}, question {phase.index + 1} of {phase.questions.length}
-      </p>
+      <div className="quiz-progress">
+        <p className="quiz-kicker">
+          {topic}, question {phase.index + 1} of {phase.questions.length}
+        </p>
+        <span className="segments" aria-hidden="true">
+          {phase.questions.map((_, i) => (
+            <span key={i} className={i < phase.index || (i === phase.index && answered) ? 'is-done' : ''} />
+          ))}
+        </span>
+      </div>
       <h2 id="quiz-title" tabIndex={-1}>
         {q.question}
       </h2>

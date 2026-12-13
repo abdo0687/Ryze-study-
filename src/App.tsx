@@ -51,6 +51,14 @@ function App() {
   const [sharing, setSharing] = useState(false)
   // A friend's link puts their card after the #, which never reaches a server.
   const [friend, setFriend] = useState<ShareCard | null>(() => readShareFromHash(window.location.hash))
+  useEffect(() => {
+    const onHash = () => {
+      const card = readShareFromHash(window.location.hash)
+      if (card) setFriend(card)
+    }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
   const closeFriend = () => {
     setFriend(null)
     window.history.replaceState(null, '', window.location.pathname)

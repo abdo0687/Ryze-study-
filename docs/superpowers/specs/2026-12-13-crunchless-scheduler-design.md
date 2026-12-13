@@ -73,12 +73,13 @@ When an exam is overloaded, rank the topics of exams 1..k by priority = weight x
 
 ### Build status (13 Dec)
 
-Steps 1 to 6 are built and tested (`demand.ts`, `supply.ts`, `capacity.ts`, `plan.ts`).
+Steps 1 to 6 are built and tested (`demand.ts`, `supply.ts`, `capacity.ts`, `plan.ts`). The screens (`src/ui/`) and browser storage (`src/state/`) use them as is.
 
 ### 5. Plan generation
 
 - The day's free time is cut into real session slots (`sessionSlots`), in time order, until the day's cap is used. The capacity check sums the same slots, so check and plan never disagree.
 - Each slot goes to the exam with the least slack: minutes left on the days before its exam day, minus the work it still needs. Measuring to the eve of the exam means learning aims to be done the day before, and the exam-day morning stays for review and catch-up. A later, heavier exam starts early instead of being crammed after the first one. Ties: earlier exam, then exam id.
+- An exam that cannot fit whatever happens must not look more urgent than a nearer exam that still can. So an exam's work counts only up to what is left of its capacity after the nearer exams' work; its deficit ends up unscheduled instead of starving the nearer exam.
 - Within an exam: the weakest topic first (lowest confidence, then highest weight, then id). Review only once every topic is learned, and each review block only from its spaced day (exam day minus 3, minus 1; never before the start day).
 - A slot stays with one exam and only switches if that exam runs out of work. Back-to-back pieces of the same work merge into one session.
 - Never above the day's cap (half on the day after an exam), never outside free time. What can't fit is returned as `unscheduled`, never squeezed in.

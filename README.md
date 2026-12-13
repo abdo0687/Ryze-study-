@@ -22,7 +22,7 @@ The scheduler is a pure TypeScript module in `src/scheduler/` with unit tests. I
 ```bash
 npm install
 npm run dev     # local dev server
-npm test        # scheduler tests
+npm test        # scheduler, state and screen tests
 npm run build   # type-check and production build
 ```
 
@@ -30,6 +30,10 @@ npm run build   # type-check and production build
 
 React, TypeScript, Vite and Vitest. Hosting on Cloudflare Pages. AI calls go through a server function, so no API key lives in this repo.
 
+## Try it
+
+Run `npm run dev`, open the app and press **Try a demo week**. The demo is a made-up week with two exams and a normal class timetable: the first exam is tight and the second does not quite fit, so you can see the capacity check, take a suggested cut and mark sessions done or missed.
+
 ## Status
 
-Started 13 December 2026, during the hackathon. Work in progress.
+Started 13 December 2026, during the hackathon. The scheduler, the screens and browser storage work. Still to come: the AI topic breakdown and the public deploy.

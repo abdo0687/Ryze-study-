@@ -121,3 +121,70 @@ describe('worker quiz', () => {
     expect(await res.text()).not.toContain('secret internals')
   })
 })
+
+const snapPost = (body) =>
+  new Request('https://crunchless.test/api/snap', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: typeof body === 'string' ? body : JSON.stringify(body),
+  })
+const tinyJpeg = 'data:image/jpeg;base64,' + 'A'.repeat(400)
+const found = { exams: [{ course: 'Chemistry', date: '2026-12-15', start: '18:30', minutes: 90, topics: ['Gas laws'] }], classes: [] }
+
+describe('worker snap', () => {
+  it('sends a picture to the model with today and returns what it read', async () => {
+    let call
+    const env = fakeEnv(async (model, input) => {
+      call = { model, input }
+      return { response: found }
+    })
+    const res = await worker.fetch(snapPost({ image: tinyJpeg, today: '2026-12-13' }), env)
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ response: found })
+    expect(call.model).toBe(MODEL)
+    expect(call.input.response_format.type).toBe('json_schema')
+    const user = call.input.messages.at(-1).content
+    expect(user[0].text).toContain('2026-12-13')
+    expect(user[1]).toEqual({ type: 'image_url', image_url: { url: tinyJpeg } })
+  })
+
+  it('turns a PDF into text first, then reads the text', async () => {
+    let text
+    const env = {
+      ...fakeEnv(async (_model, input) => {
+        text = input.messages.at(-1).content
+        return { response: found }
+      }),
+    }
+    env.AI.toMarkdown = async (files) => {
+      expect(files[0].blob.type).toBe('application/pdf')
+      return [{ format: 'markdown', data: 'CHEM 101 midterm Tue 15 Dec 18:30' }]
+    }
+    const res = await worker.fetch(snapPost({ pdf: btoa('%PDF-1.4 fake'), today: '2026-12-13' }), env)
+    expect(res.status).toBe(200)
+    expect(text).toContain('CHEM 101 midterm')
+    expect(text).toContain('2026-12-13')
+  })
+
+  it('rejects requests without a picture or PDF, or with a bad date or one too large', async () => {
+    const env = fakeEnv(async () => {
+      throw new Error('should not be called')
+    })
+    expect((await worker.fetch(new Request('https://crunchless.test/api/snap'), env)).status).toBe(405)
+    expect((await worker.fetch(snapPost('nope'), env)).status).toBe(400)
+    expect((await worker.fetch(snapPost({ today: '2026-12-13' }), env)).status).toBe(400)
+    expect((await worker.fetch(snapPost({ image: 'https://evil.test/x.png', today: '2026-12-13' }), env)).status).toBe(400)
+    expect((await worker.fetch(snapPost({ image: tinyJpeg, today: 'soon' }), env)).status).toBe(400)
+    const huge = 'data:image/jpeg;base64,' + 'A'.repeat(6_000_000)
+    expect((await worker.fetch(snapPost({ image: huge, today: '2026-12-13' }), env)).status).toBe(413)
+  })
+
+  it('answers 502 without details when the model fails', async () => {
+    const env = fakeEnv(async () => {
+      throw new Error('secret internals')
+    })
+    const res = await worker.fetch(snapPost({ image: tinyJpeg, today: '2026-12-13' }), env)
+    expect(res.status).toBe(502)
+    expect(await res.text()).not.toContain('secret internals')
+  })
+})

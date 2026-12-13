@@ -8,6 +8,7 @@ import { ExamsView } from './ExamsView'
 import { LoadChart } from './LoadChart'
 import { PlanView } from './PlanView'
 import { QuizResult, SelfRating } from './QuizPanel'
+import { SnapReview } from './SnapImport'
 import { WeekView } from './WeekView'
 
 const now = { date: '2026-12-13', minute: 17 * 60 }
@@ -78,6 +79,29 @@ describe('screens with the demo week', () => {
     )
     expect(html).toContain(`0 of ${exam.topics.length} topics finished, 1 started`)
     expect(html).toContain('class="is-started"')
+  })
+
+  it('snap review lists what was read, ticked, and leaves exams already in the plan unticked', () => {
+    const chem = state.exams[0]
+    const html = renderToStaticMarkup(
+      <SnapReview
+        result={{
+          exams: [
+            { course: chem.course, date: chem.date, startMin: 600, durationMin: 90, topics: [] },
+            { course: 'Calculus I', date: '2026-12-21', startMin: 780, durationMin: 120, topics: ['Limits', 'Derivatives'] },
+          ],
+          classes: [{ title: 'CHEM 101', weekday: 1, startMin: 540, endMin: 630 }],
+        }}
+        existing={state.exams}
+        onAdd={noop}
+        onCancel={noop}
+      />,
+    )
+    expect(html).toContain('Calculus I')
+    expect(html).toContain('2 topics')
+    expect(html).toContain('Mondays, 09:00 to 10:30')
+    expect(html).toContain('Already in your plan')
+    expect(html).toContain('Add 2 to my plan')
   })
 
   it('names the exam whose study has no free slot', () => {

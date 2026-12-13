@@ -10,6 +10,7 @@ import { LoadChart } from './ui/LoadChart'
 import { courseColor } from './ui/colors'
 import { PlanView } from './ui/PlanView'
 import { QuizPanel } from './ui/QuizPanel'
+import { SnapImport } from './ui/SnapImport'
 import { WeekView } from './ui/WeekView'
 
 type Tab = 'plan' | 'exams' | 'week'
@@ -86,7 +87,7 @@ function App() {
               <ol className="steps">
                 <li>
                   <strong>Add your exams</strong>
-                  <span>Course, date and the topics to cover. AI can split a syllabus for you.</span>
+                  <span>Snap your exam schedule or syllabus and AI fills it in, or type them in yourself.</span>
                 </li>
                 <li>
                   <strong>Tell it your week</strong>
@@ -97,9 +98,10 @@ function App() {
                   <span>One session at a time. Mark it done or missed and the rest adjusts.</span>
                 </li>
               </ol>
+              <SnapImport today={now.date} existing={state.exams} onAdd={planner.addMany} compact />
               <div className="form-actions">
-                <button type="button" onClick={() => setTab('exams')}>
-                  Add my first exam
+                <button type="button" className="quiet" onClick={() => setTab('exams')}>
+                  Type in my first exam
                 </button>
                 <button type="button" className="quiet" onClick={planner.loadDemo}>
                   Try a demo week
@@ -139,7 +141,9 @@ function App() {
             </div>
           ))}
         {tab === 'exams' && (
-          <ExamsView exams={state.exams} today={now.date} onSave={planner.saveExam} onRemove={planner.removeExam} />
+          <ExamsView exams={state.exams} today={now.date} onSave={planner.saveExam} onRemove={planner.removeExam}>
+            <SnapImport today={now.date} existing={state.exams} onAdd={planner.addMany} />
+          </ExamsView>
         )}
         {tab === 'week' && (
           <WeekView

@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { addDays, learnMinutes, type Confidence, type Exam, type ISODate, type Topic, type Weight } from '../scheduler'
 import { requestBreakdown, toTopics } from '../ai/breakdown'
 import { courseColor } from './colors'
@@ -27,9 +27,11 @@ interface Props {
   today: ISODate
   onSave: (exam: Exam) => void
   onRemove: (id: string) => void
+  /** Shown under the intro, such as the snap-a-schedule box. */
+  children?: ReactNode
 }
 
-export function ExamsView({ exams, today, onSave, onRemove }: Props) {
+export function ExamsView({ exams, today, onSave, onRemove, children }: Props) {
   const [draft, setDraft] = useState<Exam | null>(null)
 
   const startNew = () => {
@@ -44,6 +46,7 @@ export function ExamsView({ exams, today, onSave, onRemove }: Props) {
         For each topic, guess how long it takes someone who feels okay about it, then say how you
         feel. Weak topics get more time.
       </p>
+      {children}
       {exams.length === 0 && !draft && <p className="empty">No exams yet.</p>}
       <ul className="exam-list">
         {exams.map((e) =>

@@ -65,6 +65,9 @@ export function usePlanner() {
           ? s.commitments.map((x) => (x.id === c.id ? c : x))
           : [...s.commitments, c],
       })),
+    /** Exams and classes read from a snapped schedule, after the student checked them. */
+    addMany: (added: { exams: Exam[]; commitments: Commitment[] }) =>
+      update((s) => ({ ...s, exams: [...s.exams, ...added.exams], commitments: [...s.commitments, ...added.commitments] })),
     removeCommitment: (id: string) =>
       update((s) => ({ ...s, commitments: s.commitments.filter((c) => c.id !== id) })),
     saveSettings: (settings: Settings) => update((s) => ({ ...s, settings })),

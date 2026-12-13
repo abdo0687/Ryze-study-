@@ -16,6 +16,7 @@ import {
 } from '../scheduler'
 import { keepLiveMistakes, type Mistake } from '../quiz/mistakes'
 import { PACE_RATIO, paceFactorFrom, type PaceAnswer } from '../insight/pace'
+import { t } from '../i18n/i18n'
 
 /** Everything the app keeps in the browser. */
 export interface PlannerState {
@@ -193,8 +194,8 @@ export function planChanges(before: PlannerState, after: PlannerState): PlanChan
 
   const nameOf = (examId: string, topicId: string | null) => {
     const exam = after.exams.find((e) => e.id === examId) ?? before.exams.find((e) => e.id === examId)
-    if (topicId === null) return `Review for ${exam?.course ?? 'an exam'}`
-    return exam?.topics.find((t) => t.id === topicId)?.name ?? 'A removed topic'
+    if (topicId === null) return t('Review {course}', { course: exam?.course ?? t('your exam') })
+    return exam?.topics.find((x) => x.id === topicId)?.name ?? t('A removed topic')
   }
   return [...totals.values()]
     .filter((t) => t.delta !== 0)

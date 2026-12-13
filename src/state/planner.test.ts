@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import { setLang } from '../i18n/i18n'
 import { DEFAULT_SETTINGS, type Exam } from '../scheduler'
 import {
   applyCut,
@@ -145,6 +146,16 @@ describe('planChanges', () => {
     const after = finishSession(before, session.id, null, now)
     expect(planChanges(before, after).find((c) => c.topicId === 't1')).toBeUndefined()
   })
+
+  it('names an exam review in the app language', () => {
+    const before = withPlan({ ...emptyState(), exams: [exam] }, now)
+    const after = { ...before, sessions: before.sessions.filter((x) => x.topicId !== null) }
+    setLang('tr')
+    const review = planChanges(before, after).find((c) => c.topicId === null)
+    expect(review?.name).toBe('Chemistry tekrarı')
+  })
+
+  afterEach(() => setLang('en'))
 })
 
 describe('mistake deck in the saved state', () => {

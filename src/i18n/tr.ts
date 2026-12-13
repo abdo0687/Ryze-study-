@@ -7,6 +7,7 @@ export const TR: Record<string, string> = {
   Exams: 'Sınavlar',
   'My week': 'Haftam',
   'Review {course}': '{course} tekrarı',
+  'A removed topic': 'Silinmiş bir konu',
   'Exam week, without the all-nighters.': 'Sabahlamadan sınav haftası.',
   "Crunchless checks whether your revision fits the hours you really have, tells you what to drop if it doesn't, and plans each day. Miss a session and it quietly moves.":
     'Crunchless, çalışman gereken konuların gerçekten sahip olduğun saatlere sığıp sığmadığına bakar, sığmıyorsa neyi bırakabileceğini söyler ve her günü planlar. Bir oturumu kaçırırsan sessizce yerini değiştirir.',

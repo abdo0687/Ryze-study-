@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { addDays, weekday } from './dates'
-import { awakeIntervals, dayCapacity, freeIntervals, packInterval } from './supply'
+import { awakeIntervals, dayCapacity, freeIntervals, packInterval, sessionSlots } from './supply'
 import { DEFAULT_SETTINGS, type Commitment, type Exam, type Settings } from './types'
 
 const h = (hours: number, minutes = 0) => hours * 60 + minutes
@@ -88,6 +88,44 @@ describe('freeIntervals', () => {
     ).toEqual([[h(19), h(23)]])
   })
 
+  it('handles a commitment that runs past midnight on both days', () => {
+    const late: Settings = { ...DEFAULT_SETTINGS, sleep: { startMin: h(1), endMin: h(9) } }
+    const shift: Commitment = {
+      id: 'c3',
+      kind: 'once',
+      title: 'Late shift',
+      date: '2026-12-15',
+      startMin: h(22),
+      endMin: h(0, 30),
+    }
+    const ctx = { settings: late, commitments: [shift], exams: [] }
+    expect(freeIntervals('2026-12-15', ctx)).toEqual([
+      [0, h(1)],
+      [h(9), h(22)],
+    ])
+    expect(freeIntervals('2026-12-16', ctx)).toEqual([
+      [h(0, 30), h(1)],
+      [h(9), 1440],
+    ])
+  })
+
+  it('handles a weekly class that runs past midnight', () => {
+    const late: Settings = { ...DEFAULT_SETTINGS, sleep: { startMin: h(2), endMin: h(9) } }
+    const night: Commitment = {
+      id: 'c4',
+      kind: 'weekly',
+      title: 'Night lab',
+      weekday: 1, // Monday 23:00 to Tuesday 01:00
+      startMin: h(23),
+      endMin: h(1),
+    }
+    const ctx = { settings: late, commitments: [night], exams: [] }
+    expect(freeIntervals('2026-12-15', ctx)).toEqual([
+      [h(1), h(2)],
+      [h(9), 1440],
+    ])
+  })
+
   it('drops time at or after the end minute', () => {
     expect(
       freeIntervals('2026-12-13', { settings, commitments: [], exams: [] }, { untilMin: h(12) }),
@@ -124,6 +162,38 @@ describe('dayCapacity', () => {
   })
 
   it('uses a lighter cap on the day after an exam', () => {
-    expect(dayCapacity([[h(8), h(22)]], s, { afterExam: true })).toBe(120)
+    // Cap 120: two 50-minute sessions; the 20 minutes left are shorter
+    // than the shortest session, so they stay free.
+    expect(dayCapacity([[h(8), h(22)]], s, { afterExam: true })).toBe(100)
+  })
+
+  it('always equals the minutes of the session slots', () => {
+    const free: [number, number][] = [[h(8), h(13)], [h(15), h(15, 40)]]
+    const slots = sessionSlots(free, s, 230)
+    expect(dayCapacity(free, { ...s, dailyCapMin: 230 })).toBe(
+      slots.reduce((sum, [a, b]) => sum + b - a, 0),
+    )
+  })
+})
+
+describe('sessionSlots', () => {
+  const s = DEFAULT_SETTINGS
+
+  it('places sessions with breaks between, in time order', () => {
+    expect(sessionSlots([[h(9), h(10, 50)]], s, 300)).toEqual([
+      [h(9), h(9, 50)],
+      [h(10), h(10, 50)],
+    ])
+  })
+
+  it('stops at the cap', () => {
+    expect(sessionSlots([[h(9), h(10, 50)]], s, 60)).toEqual([[h(9), h(9, 50)]])
+  })
+
+  it('shortens the last slot to the cap when it is still long enough', () => {
+    expect(sessionSlots([[h(9), h(10, 50)]], s, 80)).toEqual([
+      [h(9), h(9, 50)],
+      [h(10), h(10, 30)],
+    ])
   })
 })

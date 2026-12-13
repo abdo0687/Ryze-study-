@@ -1,4 +1,4 @@
-import { weekday } from './dates'
+import { addDays, weekday } from './dates'
 import type { Commitment, Exam, ISODate, MinuteOfDay, Settings } from './types'
 
 /** A half-open stretch of the day, [start, end) in minutes. */
@@ -43,10 +43,19 @@ export function freeIntervals(
 ): Interval[] {
   let free = awakeIntervals(ctx.settings.sleep)
   const day = weekday(date)
+  const yesterday = addDays(date, -1)
+  const prevDay = (day + 6) % 7
 
   for (const c of ctx.commitments) {
-    const applies = c.kind === 'weekly' ? c.weekday === day : c.date === date
-    if (applies) free = subtract(free, [c.startMin, c.endMin])
+    const today = c.kind === 'weekly' ? c.weekday === day : c.date === date
+    if (c.endMin > c.startMin) {
+      if (today) free = subtract(free, [c.startMin, c.endMin])
+      continue
+    }
+    // Runs past midnight: the evening part today, the rest tomorrow morning.
+    const startedYesterday = c.kind === 'weekly' ? c.weekday === prevDay : c.date === yesterday
+    if (today) free = subtract(free, [c.startMin, DAY_END])
+    if (startedYesterday) free = subtract(free, [0, c.endMin])
   }
   for (const exam of ctx.exams) {
     if (exam.date !== date) continue
@@ -76,15 +85,38 @@ export function packInterval(lengthMin: number, settings: Settings): number[] {
   return sessions
 }
 
-/** Study minutes a day can hold: packed free time, capped by the daily cap. */
+/** The day's cap in minutes, lighter on the day after an exam. */
+export function dayCap(settings: Settings, afterExam = false): number {
+  return Math.floor(afterExam ? settings.dailyCapMin * settings.afterExamFactor : settings.dailyCapMin)
+}
+
+/**
+ * Where the study sessions of a day go: each free stretch packed with
+ * sessions and breaks, in time order, until `capMin` minutes are used.
+ * The last slot is shortened to the cap if it stays long enough.
+ */
+export function sessionSlots(free: Interval[], settings: Settings, capMin: number): Interval[] {
+  const slots: Interval[] = []
+  let left = capMin
+  for (const [s, e] of free) {
+    let at = s
+    for (const length of packInterval(e - s, settings)) {
+      const use = Math.min(length, left)
+      if (use < settings.minSessionMin) return slots
+      slots.push([at, at + use])
+      left -= use
+      at += length + settings.breakMin
+    }
+  }
+  return slots
+}
+
+/** Study minutes a day can hold: the total length of its session slots. */
 export function dayCapacity(
   free: Interval[],
   settings: Settings,
   opts: { afterExam?: boolean } = {},
 ): number {
-  const packed = free
-    .flatMap(([s, e]) => packInterval(e - s, settings))
-    .reduce((sum, m) => sum + m, 0)
-  const cap = opts.afterExam ? settings.dailyCapMin * settings.afterExamFactor : settings.dailyCapMin
-  return Math.min(packed, Math.floor(cap))
+  return sessionSlots(free, settings, dayCap(settings, opts.afterExam))
+    .reduce((sum, [s, e]) => sum + e - s, 0)
 }

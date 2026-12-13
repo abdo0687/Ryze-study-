@@ -10,6 +10,12 @@ describe('paceFactorFrom', () => {
     expect(paceFactorFrom([PACE_RATIO.longer, PACE_RATIO.longer, PACE_RATIO.right])).toBe(1.25)
   })
 
+  it('moves gently on the first few answers, so one long session is not a verdict', () => {
+    expect(paceFactorFrom([PACE_RATIO.longer])).toBe(1.1)
+    expect(paceFactorFrom([PACE_RATIO.longer, PACE_RATIO.longer])).toBe(1.25)
+    expect(paceFactorFrom([PACE_RATIO.longer, PACE_RATIO.longer, PACE_RATIO.longer])).toBe(1.35)
+  })
+
   it('only listens to the last eight sessions', () => {
     const old = Array(10).fill(PACE_RATIO.shorter)
     expect(paceFactorFrom([...old, ...Array(8).fill(PACE_RATIO.right)])).toBe(1)
@@ -17,7 +23,7 @@ describe('paceFactorFrom', () => {
 
   it('never stretches or shrinks the plan past sensible limits', () => {
     expect(paceFactorFrom([3, 3, 3])).toBe(1.6)
-    expect(paceFactorFrom([0.1])).toBe(0.7)
+    expect(paceFactorFrom([0.1, 0.1, 0.1])).toBe(0.7)
   })
 })
 

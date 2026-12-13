@@ -189,14 +189,14 @@ describe('recordPace', () => {
     const before = planned()
     const after = recordPace(recordPace(before, 'longer', now), 'longer', now)
     expect(after.paceLog).toEqual([1.35, 1.35])
-    expect(after.settings.paceFactor).toBe(1.35)
+    expect(after.settings.paceFactor).toBe(1.25)
     expect(wanted(after)).toBeGreaterThan(wanted(before))
   })
 
   it('shrinks the rest of the plan when sessions are quicker', () => {
     const before = planned()
     const after = recordPace(before, 'shorter', now)
-    expect(after.settings.paceFactor).toBe(0.75)
+    expect(after.settings.paceFactor).toBe(0.9)
     expect(wanted(after)).toBeLessThan(wanted(before))
   })
 

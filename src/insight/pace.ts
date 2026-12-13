@@ -9,17 +9,21 @@ export const PACE_RATIO: Record<PaceAnswer, number> = {
 }
 
 const RECENT = 8
+/** Until this many answers, the missing ones count as "about right". */
+const SETTLE = 3
 const MIN_FACTOR = 0.7
 const MAX_FACTOR = 1.6
 
 /**
- * The student's own pace: the mean of their last few answers, kept within
- * sensible limits and rounded to 5%, so one odd day can't wreck the plan.
+ * The student's own pace: the mean of their last few answers, eased in over
+ * the first three, kept within sensible limits and rounded to 5%, so one odd
+ * day can't wreck the plan.
  */
 export function paceFactorFrom(log: number[]): number {
   const recent = log.slice(-RECENT)
   if (recent.length === 0) return 1
-  const mean = recent.reduce((a, b) => a + b, 0) / recent.length
+  const padding = Math.max(0, SETTLE - recent.length)
+  const mean = (recent.reduce((a, b) => a + b, 0) + padding) / (recent.length + padding)
   const clamped = Math.min(MAX_FACTOR, Math.max(MIN_FACTOR, mean))
   return Math.round(clamped * 20) / 20
 }

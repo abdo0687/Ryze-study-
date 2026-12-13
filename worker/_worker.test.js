@@ -100,6 +100,18 @@ describe('worker quiz', () => {
     expect(calls[1].messages.at(-1).content).toContain(notes)
   })
 
+  it('writes the quiz in Turkish when the app is in Turkish, and in English otherwise', async () => {
+    const calls = []
+    const env = fakeEnv(async (model, input) => {
+      calls.push(input)
+      return calls.length % 2 === 1 ? { response: { questions: [q('Q1?', 1)] } } : { response: { answers: [1] } }
+    })
+    await worker.fetch(quizPost({ course: 'Kimya', topic: 'Gaz yasaları', lang: 'tr' }), env)
+    expect(calls[0].messages[0].content).toMatch(/in Turkish/)
+    await worker.fetch(quizPost({ course: 'Chemistry', topic: 'Gas laws', lang: 'xx' }), env)
+    expect(calls[2].messages[0].content).not.toMatch(/Turkish/)
+  })
+
   it('reads notes from a PDF and sends the text back so the app can keep it', async () => {
     let n = 0
     const env = fakeEnv(async (model, input) => (++n === 1 ? { response: { questions: [q('Q1?', 1)] }, input } : { response: { answers: [1] } }))

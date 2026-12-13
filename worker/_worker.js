@@ -83,6 +83,8 @@ const NOTES_RULE = [
 
 const CHECK_NOTES_RULE = "When the student's notes are given, judge each answer by what the notes say."
 
+const TURKISH_RULE = 'Write every question, option and explanation in Turkish.'
+
 const CHECK_SYSTEM = [
   'You check a multiple-choice quiz.',
   'For each question, give the 0-based index of the one option that is correct, or -1 if no option is correct or more than one is.',
@@ -220,6 +222,8 @@ async function quiz(request, env) {
   if (notes.length > MAX_UPLOAD_CHARS || notesPdf.length > MAX_UPLOAD_CHARS) return json({ error: 'Those notes are too large.' }, 413)
   if (notesPdf && !/^[A-Za-z0-9+/=]{8,}$/.test(notesPdf)) return json({ error: 'Send the notes as a PDF.' }, 400)
 
+  const turkish = body?.lang === 'tr'
+
   try {
     let fromPdf = false
     if (notesPdf) {
@@ -233,7 +237,7 @@ async function quiz(request, env) {
 
     const result = await env.AI.run(MODEL, {
       messages: [
-        { role: 'system', content: notes ? `${QUIZ_SYSTEM} ${NOTES_RULE}` : QUIZ_SYSTEM },
+        { role: 'system', content: [QUIZ_SYSTEM, notes && NOTES_RULE, turkish && TURKISH_RULE].filter(Boolean).join(' ') },
         { role: 'user', content: about },
       ],
       response_format: { type: 'json_schema', json_schema: QUIZ_SCHEMA },

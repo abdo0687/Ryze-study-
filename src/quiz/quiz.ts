@@ -1,4 +1,4 @@
-import { t } from '../i18n/i18n'
+import { getLang, t } from '../i18n/i18n'
 import type { Confidence } from '../scheduler'
 
 /** One multiple-choice question, as shown to the student. */
@@ -81,7 +81,7 @@ export async function requestQuiz(course: string, topic: string, fetchFn: Fetch 
     res = await fetchFn('/api/quiz', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ course: course.trim(), topic: topic.trim() }),
+      body: JSON.stringify({ course: course.trim(), topic: topic.trim(), lang: getLang() }),
     })
   } catch {
     throw new Error(t(FAILED))
@@ -110,7 +110,7 @@ export async function requestQuizFromNotes(
     res = await fetchFn('/api/quiz', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ course: course.trim(), topic: topic.trim(), ...source }),
+      body: JSON.stringify({ course: course.trim(), topic: topic.trim(), lang: getLang(), ...source }),
     })
   } catch {
     throw new Error(t(FAILED))

@@ -71,7 +71,7 @@ describe('requestQuiz', () => {
     }
     const questions = await requestQuiz('General Chemistry', 'Thermochemistry', fetchFn)
     expect(questions).toHaveLength(3)
-    expect(sent).toEqual({ url: '/api/quiz', body: { course: 'General Chemistry', topic: 'Thermochemistry' } })
+    expect(sent).toEqual({ url: '/api/quiz', body: { course: 'General Chemistry', topic: 'Thermochemistry', lang: 'en' } })
   })
 
   it('throws a message fit to show when the AI fails or sends nothing usable', async () => {
@@ -93,7 +93,7 @@ describe('requestQuizFromNotes', () => {
       return new Response(JSON.stringify({ response: { questions: [q('A?'), q('B?'), q('C?')] } }))
     }
     const out = await requestQuizFromNotes('Chemistry', 'Thermochemistry', { notes: 'Hess: same total enthalpy by any route.' }, fetchFn)
-    expect(body).toEqual({ course: 'Chemistry', topic: 'Thermochemistry', notes: 'Hess: same total enthalpy by any route.' })
+    expect(body).toEqual({ course: 'Chemistry', topic: 'Thermochemistry', lang: 'en', notes: 'Hess: same total enthalpy by any route.' })
     expect(out.questions).toHaveLength(3)
     expect(out.notes).toBe('Hess: same total enthalpy by any route.')
   })

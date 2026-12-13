@@ -1507,3 +1507,10 @@ label.button.is-busy {
   display: grid;
   gap: 0.1rem;
 }
+
+/* Reminders */
+.reminder-on {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}

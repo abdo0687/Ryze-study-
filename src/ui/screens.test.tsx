@@ -8,6 +8,7 @@ import { ExamsView } from './ExamsView'
 import { LoadChart } from './LoadChart'
 import { PlanView } from './PlanView'
 import { QuizResult, SelfRating } from './QuizPanel'
+import { ReminderToggle } from './ReminderToggle'
 import { SnapReview } from './SnapImport'
 import { WeekView } from './WeekView'
 
@@ -175,5 +176,15 @@ describe('quiz screens', () => {
     expect(html).toContain('How sure do you feel about Gas laws now?')
     expect(html.match(/class="rate"/g)?.length).toBe(5)
     expect(html).toContain('Skip, just mark done')
+  })
+})
+
+describe('reminder toggle', () => {
+  it('offers to turn reminders on, then says when they come', () => {
+    expect(renderToStaticMarkup(<ReminderToggle status="off" onTurnOn={noop} onTurnOff={noop} />)).toContain('Remind me before sessions')
+    const on = renderToStaticMarkup(<ReminderToggle status="on" onTurnOn={noop} onTurnOff={noop} />)
+    expect(on).toContain('10 minutes before each session')
+    expect(on).toContain('Turn reminders off')
+    expect(renderToStaticMarkup(<ReminderToggle status="blocked" onTurnOn={noop} onTurnOff={noop} />)).toContain('site settings')
   })
 })

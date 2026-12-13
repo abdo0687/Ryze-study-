@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { planToIcs } from './export/ics'
+import { useReminders } from './notify/useReminders'
 import { useInstallPrompt } from './pwa'
 import { capacityCheck } from './scheduler'
 import { momentOf } from './state/planner'
@@ -10,6 +11,7 @@ import { LoadChart } from './ui/LoadChart'
 import { courseColor } from './ui/colors'
 import { PlanView } from './ui/PlanView'
 import { QuizPanel } from './ui/QuizPanel'
+import { ReminderToggle } from './ui/ReminderToggle'
 import { SnapImport } from './ui/SnapImport'
 import { WeekView } from './ui/WeekView'
 
@@ -32,6 +34,7 @@ function App() {
   const [now, setNow] = useState(() => momentOf(new Date()))
   const [quizFor, setQuizFor] = useState<string | null>(null)
   const install = useInstallPrompt()
+  const reminders = useReminders(state.sessions, state.exams, now)
   useEffect(() => {
     const tick = window.setInterval(() => setNow(momentOf(new Date())), 60_000)
     return () => window.clearInterval(tick)
@@ -130,6 +133,7 @@ function App() {
                   <button type="button" className="quiet small" onClick={planner.replanNow}>
                     Replan from now
                   </button>
+                  <ReminderToggle status={reminders.status} onTurnOn={() => void reminders.turnOn()} onTurnOff={reminders.turnOff} />
                   {install && (
                     <button type="button" className="quiet small" onClick={install}>
                       Install on this device

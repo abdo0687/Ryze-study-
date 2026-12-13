@@ -46,3 +46,14 @@ self.addEventListener('fetch', (event) => {
     ),
   )
 })
+
+// A tap on a reminder opens Crunchless, or brings an open window forward.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((wins) => {
+      const open = wins.find((w) => new URL(w.url).origin === self.location.origin)
+      return open ? open.focus() : self.clients.openWindow('/')
+    }),
+  )
+})

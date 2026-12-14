@@ -493,12 +493,16 @@ button:disabled {
 }
 
 .next-actions button:first-child {
+  flex-basis: 100%;
   background: var(--hero-ink);
   border-color: var(--hero-ink);
   color: var(--hero);
 }
 
 .next-actions button.quiet {
+  flex: 1 1 auto;
+  white-space: nowrap;
+  padding-inline: 1rem;
   background: transparent;
   color: var(--hero-ink);
   border-color: color-mix(in srgb, var(--hero-ink) 45%, transparent);
@@ -1537,12 +1541,14 @@ label.button.is-busy {
   border: 0;
   padding: 0;
   margin: 0;
+  background: none;
   display: grid;
   gap: 0.4rem;
 }
 
 .snap-review legend {
   font-weight: 700;
+  padding: 0;
   margin-bottom: 0.25rem;
 }
 
@@ -1553,7 +1559,7 @@ label.button.is-busy {
   align-items: start;
   padding: 0.55rem 0.7rem;
   border-radius: 0.6rem;
-  background: var(--paper);
+  background: var(--sheet);
   cursor: pointer;
 }
 

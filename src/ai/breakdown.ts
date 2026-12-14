@@ -1,5 +1,6 @@
 import { t } from '../i18n/i18n'
 import type { Topic } from '../scheduler'
+import { aiTimeout } from './timeout'
 
 /** One topic as the AI suggests it, before the student edits it. */
 export interface SuggestedTopic {
@@ -75,6 +76,7 @@ export async function requestBreakdown(course: string, syllabus: string, fetchFn
     res = await fetchFn('/api/breakdown', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      signal: aiTimeout(),
       body: JSON.stringify({ course: course.trim(), syllabus: text }),
     })
   } catch {

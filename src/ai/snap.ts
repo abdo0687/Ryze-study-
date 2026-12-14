@@ -1,5 +1,6 @@
 import { t } from '../i18n/i18n'
 import type { Exam, ISODate, MinuteOfDay, WeeklyCommitment } from '../scheduler'
+import { aiTimeout } from './timeout'
 
 /** An exam as read from a photo or PDF, before the student checks it. */
 export interface SnapExam {
@@ -127,6 +128,7 @@ export async function requestSnap(upload: SnapUpload, today: ISODate, fetchFn: F
     res = await fetchFn('/api/snap', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      signal: aiTimeout(),
       body: JSON.stringify({ ...upload, today }),
     })
   } catch {

@@ -1,5 +1,6 @@
 import { getLang, t } from '../i18n/i18n'
 import type { Confidence } from '../scheduler'
+import { aiTimeout } from '../ai/timeout'
 
 /** One multiple-choice question, as shown to the student. */
 export interface QuizQuestion {
@@ -81,6 +82,7 @@ export async function requestQuiz(course: string, topic: string, fetchFn: Fetch 
     res = await fetchFn('/api/quiz', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      signal: aiTimeout(),
       body: JSON.stringify({ course: course.trim(), topic: topic.trim(), lang: getLang() }),
     })
   } catch {
@@ -110,6 +112,7 @@ export async function requestQuizFromNotes(
     res = await fetchFn('/api/quiz', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      signal: aiTimeout(),
       body: JSON.stringify({ course: course.trim(), topic: topic.trim(), lang: getLang(), ...source }),
     })
   } catch {

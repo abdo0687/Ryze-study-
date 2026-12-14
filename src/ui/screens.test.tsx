@@ -81,6 +81,25 @@ describe('screens with the demo week', () => {
     expect(html).toContain('Weakest:')
   })
 
+  it('exam countdown draws a readiness ring filled to the percent ready', () => {
+    const exam = state.exams[0]
+    const html = renderToStaticMarkup(<ExamCountdown exams={[exam]} checks={[]} today={now.date} />)
+    const pct = Number(html.match(/(\d+)%<\/strong> ready/)?.[1])
+    expect(html).toContain('class="ring"')
+    expect(html).toContain(`stroke-dasharray="${pct} 100"`)
+  })
+
+  it('plan view puts extra content between the day strip and the day list', () => {
+    const html = renderToStaticMarkup(
+      <PlanView exams={state.exams} sessions={state.sessions} unscheduled={state.unscheduled} today={now.date} minute={now.minute} onMark={noop} afterStrip={<p id="slot">slot</p>} />,
+    )
+    const strip = html.indexOf('class="strip"')
+    const slot = html.indexOf('id="slot"')
+    expect(strip).toBeGreaterThan(-1)
+    expect(slot).toBeGreaterThan(strip)
+    expect(slot).toBeLessThan(html.indexOf('Later this week'))
+  })
+
   it('exam countdown counts a topic with some study done as started', () => {
     const exam = state.exams[0]
     const topic = exam.topics[0]

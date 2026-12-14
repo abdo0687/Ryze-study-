@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import type { Exam, ISODate, MinuteOfDay, StudySession, StudyUnit } from '../scheduler'
 import { dayLoads, examHeadline, groupBlocks, laterDays, nextUp, startsIn, type Block } from './agenda'
 import { courseColor } from './colors'
@@ -19,12 +19,14 @@ interface Props {
   onFocus?: (id: string) => void
   /** The session a timer is running for, if any. */
   focusingId?: string | null
+  /** Shown between the day strip and the day list, such as the exams on a phone. */
+  afterStrip?: ReactNode
 }
 
 const dayNumber = (d: ISODate) => Number(d.slice(8, 10))
 
 /** The plan: what to do now, the week at a glance, and one day in detail. */
-export function PlanView({ exams, sessions, unscheduled, today, minute = 0, onMark, onQuiz, onFocus, focusingId = null }: Props) {
+export function PlanView({ exams, sessions, unscheduled, today, minute = 0, onMark, onQuiz, onFocus, focusingId = null, afterStrip }: Props) {
   const [picked, setPicked] = useState<ISODate | null>(null)
   const examOf = (id: string) => exams.find((e) => e.id === id)
   const topicOf = (examId: string, topicId: string | null) =>
@@ -82,6 +84,8 @@ export function PlanView({ exams, sessions, unscheduled, today, minute = 0, onMa
           })}
         </div>
       )}
+
+      {afterStrip}
 
       <div className="day-view">
         <header className="day-head">

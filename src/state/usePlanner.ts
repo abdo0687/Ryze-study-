@@ -1,3 +1,4 @@
+import { currentDate } from './clock'
 import { useCallback, useEffect, useState } from 'react'
 import type { Commitment, Confidence, CutSuggestion, Exam, Settings } from '../scheduler'
 import { addMistakes, afterReview } from '../quiz/mistakes'
@@ -23,7 +24,7 @@ import {
   type PlannerState,
 } from './planner'
 
-const now = () => momentOf(new Date())
+const now = () => momentOf(currentDate())
 
 function readStored(): PlannerState {
   try {
@@ -107,7 +108,7 @@ export function usePlanner() {
     replanNow: () => update((s) => s),
     /** Replace the whole planner with one read from a backup file. */
     restore: (restored: PlannerState) => setState(() => withPlan(restored, now())),
-    loadDemo: () => setState(() => withPlan(demoState(new Date()), now())),
+    loadDemo: () => setState(() => withPlan(demoState(currentDate()), now())),
     reset: () => setState(emptyState()),
   }
 }

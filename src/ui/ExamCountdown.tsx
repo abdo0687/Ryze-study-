@@ -66,8 +66,14 @@ export function ExamCountdown({ exams, checks, today, sessions = [], mistakes = 
                   {dayLabel(e.date)}, {clock(e.startMin)}
                 </span>
                 <span className="count-ready">
-                  {tParts('{percent} ready', { percent: <strong key="p">{percent(ready.percent)}</strong> })}
-                  {ready.weakest && ready.percent < 100 && <span className="count-weakest">{t('Weakest: {topic}', { topic: ready.weakest.name })}</span>}
+                  <svg className="ring" viewBox="0 0 36 36" aria-hidden="true">
+                    <circle className="ring-track" cx="18" cy="18" r="15" pathLength={100} />
+                    <circle className="ring-fill" cx="18" cy="18" r="15" pathLength={100} strokeDasharray={`${Math.round(ready.percent)} 100`} strokeLinecap={ready.percent > 0 ? "round" : "butt"} />
+                  </svg>
+                  <span className="count-ready-text">
+                    <span>{tParts('{percent} ready', { percent: <strong key="p">{percent(ready.percent)}</strong> })}</span>
+                    {ready.weakest && ready.percent < 100 && <span className="count-weakest">{t('Weakest: {topic}', { topic: ready.weakest.name })}</span>}
+                  </span>
                 </span>
                 {e.topics.length > 0 && (
                   <span className="count-progress">

@@ -595,14 +595,45 @@ button:disabled {
 
 .count-ready {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.15rem 0.6rem;
-  margin-top: 0.3rem;
+  align-items: center;
+  gap: 0.7rem;
+  margin-top: 0.45rem;
+}
+
+.count-ready-text {
+  display: grid;
+  gap: 0.1rem;
 }
 
 .count-ready strong {
   font-size: var(--step-1);
+}
+
+.ring {
+  flex: none;
+  width: 2.9rem;
+  height: 2.9rem;
+  transform: rotate(-90deg);
+}
+
+.ring circle {
+  fill: none;
+  stroke-width: 4.5;
+}
+
+.ring-track {
+  stroke: var(--line);
+}
+
+.ring-fill {
+  stroke: var(--course);
+  stroke-linecap: round;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ring-fill {
+    transition: stroke-dasharray 0.6s ease;
+  }
 }
 
 .count-weakest {
@@ -629,7 +660,7 @@ button:disabled {
 
 .segments span {
   flex: 1;
-  height: 0.4rem;
+  height: 0.45rem;
   border-radius: 999px;
   background: var(--line);
 }

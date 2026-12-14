@@ -1,3 +1,5 @@
+import { currentDate } from './state/clock'
+import { useWide } from './ui/useWide'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { planToIcs } from './export/ics'
 import { LANGS, getLang, setLang, t, type Lang } from './i18n/i18n'
@@ -91,7 +93,8 @@ function App() {
     }
     setReadingState(prefs)
   }
-  const [now, setNow] = useState(() => momentOf(new Date()))
+  const [now, setNow] = useState(() => momentOf(currentDate()))
+  const wide = useWide()
   const [quizFor, setQuizFor] = useState<string | null>(null)
   const [reviewFor, setReviewFor] = useState<string | null>(null)
   const [breathing, setBreathing] = useState(false)
@@ -126,7 +129,7 @@ function App() {
   const focusSession = focus.timer ? state.sessions.find((x) => x.id === focus.timer?.sessionId) : undefined
   const focusExam = state.exams.find((e) => e.id === focusSession?.examId)
   useEffect(() => {
-    const tick = window.setInterval(() => setNow(momentOf(new Date())), 60_000)
+    const tick = window.setInterval(() => setNow(momentOf(currentDate())), 60_000)
     return () => window.clearInterval(tick)
   }, [])
   const checks = capacityCheck({ ...state, from: now })
@@ -139,9 +142,9 @@ function App() {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
   const downloadCalendar = () =>
-    download(planToIcs(state.exams, state.sessions, now.date, new Date()), 'text/calendar', 'crunchless-plan.ics')
+    download(planToIcs(state.exams, state.sessions, now.date, currentDate()), 'text/calendar', 'crunchless-plan.ics')
   const saveBackup = () => {
-    const at = new Date()
+    const at = currentDate()
     download(makeBackup(state, at), 'application/json', backupFileName(at))
   }
   const lighter = lighterOffer(state.sessions, state.lighterAnsweredFor)
@@ -161,6 +164,17 @@ function App() {
     const topic = exam?.topics.find((tp) => tp.id === session?.topicId)
     return session && exam && topic ? { session, exam, topic } : null
   })()
+
+  const countdown = (
+    <ExamCountdown
+      exams={state.exams}
+      checks={checks}
+      today={now.date}
+      sessions={state.sessions}
+      mistakes={mistakeCounts}
+      onPractise={setReviewFor}
+    />
+  )
 
   return (
     <div className="app">
@@ -304,16 +318,10 @@ function App() {
                   if (s) focus.start(id, s.endMin - s.startMin)
                 }}
                 focusingId={focus.timer?.sessionId ?? null}
+                afterStrip={wide ? null : countdown}
               />
               <aside className="plan-side">
-                <ExamCountdown
-                  exams={state.exams}
-                  checks={checks}
-                  today={now.date}
-                  sessions={state.sessions}
-                  mistakes={mistakeCounts}
-                  onPractise={setReviewFor}
-                />
+                {wide && countdown}
                 <LoadChart exams={state.exams} checks={checks} today={now.date} paceFactor={state.settings.paceFactor} onAcceptCut={planner.acceptCut} />
                 <div className="side-actions">
                   <button type="button" className="quiet small" onClick={downloadCalendar}>

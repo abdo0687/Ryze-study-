@@ -70,7 +70,7 @@ npm run build   # type-check and production build
 
 ## Stack
 
-React, TypeScript, Vite and Vitest, with 278 tests, including one that fails if any screen text is missing its Turkish line. Hosted on Cloudflare Pages, which redeploys on every push to main. The AI runs on Cloudflare Workers AI through the Pages AI binding, so no API key lives in this repo.
+React, TypeScript, Vite and Vitest, with 285 tests, including one that fails if any screen text is missing its Turkish line. Hosted on Cloudflare Pages, which redeploys on every push to main. The AI runs on Cloudflare Workers AI through the Pages AI binding, so no API key lives in this repo.
 
 ## Status
 
